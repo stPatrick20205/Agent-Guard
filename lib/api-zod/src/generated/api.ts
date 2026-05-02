@@ -53,6 +53,12 @@ export const LoginResponse = zod.object({
     .string()
     .nullish()
     .describe("Plaintext API key — only returned on signup. Null for login."),
+  token: zod
+    .string()
+    .nullish()
+    .describe(
+      "Bearer auth token for non-cookie clients (mobile). Returned on signup and login. Null on \/auth\/me.",
+    ),
 });
 
 /**
@@ -77,6 +83,12 @@ export const GetMeResponse = zod.object({
     .string()
     .nullish()
     .describe("Plaintext API key — only returned on signup. Null for login."),
+  token: zod
+    .string()
+    .nullish()
+    .describe(
+      "Bearer auth token for non-cookie clients (mobile). Returned on signup and login. Null on \/auth\/me.",
+    ),
 });
 
 /**

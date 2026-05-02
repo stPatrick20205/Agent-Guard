@@ -44,6 +44,11 @@ export interface AuthResponse {
    * @nullable
    */
   apiKey?: string | null;
+  /**
+   * Bearer auth token for non-cookie clients (mobile). Returned on signup and login. Null on /auth/me.
+   * @nullable
+   */
+  token?: string | null;
 }
 
 export interface ApiKey {

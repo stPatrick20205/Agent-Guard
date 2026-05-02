@@ -37,7 +37,14 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-const sessionSecret = process.env["SESSION_SECRET"] ?? "agentguard-dev-secret-change-in-production";
+const sessionSecret = (() => {
+  const s = process.env["SESSION_SECRET"];
+  if (s) return s;
+  if (process.env["NODE_ENV"] === "production") {
+    throw new Error("SESSION_SECRET must be set in production");
+  }
+  return "agentguard-dev-secret-change-in-production";
+})();
 
 app.use(
   session({

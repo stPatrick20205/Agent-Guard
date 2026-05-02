@@ -6,6 +6,7 @@ import { SignupBody, LoginBody } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { generateApiKey } from "../lib/apiKeys";
+import { mintAuthToken } from "../lib/authToken";
 import "../lib/sessionTypes";
 
 const router: IRouter = Router();
@@ -69,6 +70,7 @@ router.post("/auth/signup", async (req, res): Promise<void> => {
       createdAt: workspace.createdAt,
     },
     apiKey: fullKey,
+    token: mintAuthToken(user.id, workspace.id),
   });
 });
 
@@ -111,6 +113,7 @@ router.post("/auth/login", async (req, res): Promise<void> => {
       failOpenOnError: workspace.failOpenOnError,
       createdAt: workspace.createdAt,
     },
+    token: mintAuthToken(user.id, workspace.id),
   });
 });
 

@@ -661,6 +661,9 @@ components:
         apiKey:
           type: ["string", "null"]
           description: Plaintext API key — only returned on signup. Null for login.
+        token:
+          type: ["string", "null"]
+          description: Bearer auth token for non-cookie clients (mobile). Returned on signup and login. Null on /auth/me.
       required: [user, workspace]
 
     ApiKey:

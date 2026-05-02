@@ -11,6 +11,7 @@
 | `@workspace/api-server` | `artifacts/api-server/` | Express 5 REST API backend |
 | `@workspace/agentguard` | `artifacts/agentguard/` | React + Vite frontend (landing page + dashboard) |
 | `@workspace/mockup-sandbox` | `artifacts/mockup-sandbox/` | Design mockup canvas (Vite) |
+| `@workspace/mobile` | `artifacts/mobile/` | Expo / React Native companion app |
 | `@workspace/api-spec` | `lib/api-spec/` | OpenAPI 3.1 spec + Orval codegen |
 | `@workspace/api-client-react` | `lib/api-client-react/` | Generated React Query hooks |
 | `@workspace/api-zod` | `lib/api-zod/` | Generated Zod validation schemas |
@@ -22,6 +23,8 @@
 - **Frontend:** React 18, Vite, TailwindCSS v4, shadcn/ui, TanStack Query v5, wouter, framer-motion
 - **API contract:** OpenAPI 3.1 → Orval → React Query hooks + Zod schemas
 - **Auth:** Session-based (express-session + connect-pg-simple). Two flows: (1) email + bcrypt password (`/api/auth/signup`, `/api/auth/login`); (2) Sign in with Replit OIDC via `openid-client` v6 with PKCE (`/api/auth/replit/login`, `/api/auth/replit/callback`). OIDC requires `email_verified=true` and links/creates the local user by email. `INITIAL_ADMIN_EMAIL` env (comma-separated) auto-promotes matching emails to admin. Zero-friction onboarding: signup returns plaintext API key in the response; OIDC callback sets a 60s `ag_new_apikey` cookie. The dashboard `OnboardingQuickstart` card reads either source and shows ready-to-paste Node/Python/curl snippets.
+- **Bearer token auth (mobile):** signup/login also return a stateless HMAC-signed token (`userId.workspaceId.expiresAt.sig`, 30-day TTL) via `lib/authToken.ts`. `requireAuth` accepts either a session cookie or `Authorization: Bearer …`. `SESSION_SECRET` is required in production (server refuses to boot without it).
+- **Mobile companion (`artifacts/mobile`):** Expo SDK 54 + expo-router. Mirrors web dashboards (Dashboard / Logs / Settings + log detail with AI explain). Uses the same generated `@workspace/api-client-react` hooks; `setBaseUrl` points at the dev domain and `setAuthTokenGetter` injects the bearer token from AsyncStorage. AuthGate blocks rendering until token hydration completes; on startup the token is validated via `/auth/me`, and a global TanStack Query 401 handler clears the session.
 
 ### Database tables
 
