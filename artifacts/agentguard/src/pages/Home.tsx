@@ -437,37 +437,41 @@ function LiveProtectionLog() {
           {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
         </span>
       </div>
-      <div className="px-3 sm:px-4 py-3 space-y-1.5 min-h-[176px]" key={cycleKey}>
-        {LOG_ENTRIES.slice(0, visible).map((entry, i) => {
-          const isSafe = entry.type === "safe";
-          return (
-            <motion.div
-              key={`${cycleKey}-${i}`}
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="flex items-center gap-2 sm:gap-3"
-            >
-              <span className="font-mono text-[11px] sm:text-xs flex-1 min-w-0 break-words" style={{ color: isSafe ? "hsl(215 16% 72%)" : "hsl(215 16% 52%)" }}>
-                {entry.label}
-              </span>
-              <span className="text-xs font-bold font-mono px-2 py-0.5 rounded flex-shrink-0"
-                style={isSafe
-                  ? { background: "hsl(142 71% 45% / 0.15)", color: "hsl(142 71% 58%)", border: "1px solid hsl(142 71% 45% / 0.30)" }
-                  : { background: "hsl(0 84% 60% / 0.12)", color: "hsl(0 84% 65%)", border: "1px solid hsl(0 84% 60% / 0.25)" }
-                }>
-                {entry.outcome}
-              </span>
-            </motion.div>
-          );
-        })}
-        {visible < LOG_ENTRIES.length && (
-          <div className="flex items-center gap-1 pt-0.5">
-            <span className="h-1 w-1 rounded-full animate-pulse" style={{ background: "hsl(28 91% 54%)", animationDelay: "0ms" }} />
-            <span className="h-1 w-1 rounded-full animate-pulse" style={{ background: "hsl(28 91% 54%)", animationDelay: "200ms" }} />
-            <span className="h-1 w-1 rounded-full animate-pulse" style={{ background: "hsl(28 91% 54%)", animationDelay: "400ms" }} />
-          </div>
-        )}
+      <div className="relative px-3 sm:px-4 py-3" key={cycleKey} style={{ height: 210 }}>
+        <div className="absolute inset-x-3 sm:inset-x-4 top-3 space-y-1.5">
+          {LOG_ENTRIES.slice(0, visible).map((entry, i) => {
+            const isSafe = entry.type === "safe";
+            return (
+              <motion.div
+                key={`${cycleKey}-${i}`}
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="flex items-center gap-2 sm:gap-3"
+              >
+                <span className="font-mono text-[11px] sm:text-xs flex-1 min-w-0 break-words" style={{ color: isSafe ? "hsl(215 16% 72%)" : "hsl(215 16% 52%)" }}>
+                  {entry.label}
+                </span>
+                <span className="text-xs font-bold font-mono px-2 py-0.5 rounded flex-shrink-0"
+                  style={isSafe
+                    ? { background: "hsl(142 71% 45% / 0.15)", color: "hsl(142 71% 58%)", border: "1px solid hsl(142 71% 45% / 0.30)" }
+                    : { background: "hsl(0 84% 60% / 0.12)", color: "hsl(0 84% 65%)", border: "1px solid hsl(0 84% 60% / 0.25)" }
+                  }>
+                  {entry.outcome}
+                </span>
+              </motion.div>
+            );
+          })}
+        </div>
+        <div
+          className="absolute left-3 sm:left-4 bottom-2 flex items-center gap-1"
+          style={{ visibility: visible < LOG_ENTRIES.length ? "visible" : "hidden" }}
+          aria-hidden={visible >= LOG_ENTRIES.length}
+        >
+          <span className="h-1 w-1 rounded-full animate-pulse" style={{ background: "hsl(28 91% 54%)", animationDelay: "0ms" }} />
+          <span className="h-1 w-1 rounded-full animate-pulse" style={{ background: "hsl(28 91% 54%)", animationDelay: "200ms" }} />
+          <span className="h-1 w-1 rounded-full animate-pulse" style={{ background: "hsl(28 91% 54%)", animationDelay: "400ms" }} />
+        </div>
       </div>
     </div>
   );
@@ -525,10 +529,10 @@ export default function Home() {
           <div className="monitoring-glow absolute inset-0 pointer-events-none" aria-hidden="true"
             style={{ background: "radial-gradient(ellipse 70% 50% at 50% 50%, hsl(257 55% 57% / 0.04) 0%, transparent 100%)" }} />
 
-          <div className="relative max-w-6xl mx-auto px-6 py-20 grid lg:grid-cols-2 gap-16 items-start w-full">
+          <div className="relative max-w-6xl mx-auto px-6 py-12 lg:py-14 grid lg:grid-cols-2 gap-12 items-start w-full">
             <div>
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-                <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold mb-8"
+                <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold mb-5"
                   style={{ background: "hsl(28 91% 54% / 0.10)", border: "1px solid hsl(28 91% 54% / 0.25)", color: "hsl(28 91% 65%)" }}>
                   <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
                   Built for the Replit Buildathon · Free forever
@@ -539,9 +543,9 @@ export default function Home() {
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.05 }}
-                className="font-display text-5xl lg:text-6xl font-bold tracking-tight leading-[1.05] mb-6"
+                className="font-display text-4xl lg:text-5xl font-bold tracking-tight leading-[1.05] mb-4"
               >
-                Secure Every<br />AI Action.<br />
+                Secure Every<br />AI Action.{" "}
                 <span style={{
                   background: "linear-gradient(90deg, hsl(28 91% 54%) 0%, hsl(257 55% 67%) 100%)",
                   WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text"
@@ -552,7 +556,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.10 }}
-                className="text-lg leading-relaxed mb-10 max-w-md"
+                className="text-base leading-relaxed mb-6 max-w-md"
                 style={{ color: "hsl(215 16% 55%)" }}
               >
                 AgentGuard is a real-time firewall for AI agents. Intercept every action
@@ -564,7 +568,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.15 }}
-                className="flex flex-wrap gap-3 mb-8"
+                className="flex flex-wrap gap-3 mb-6"
               >
                 <Link href="/signup">
                   <button className="btn-gradient h-11 px-7 rounded-xl text-sm font-semibold flex items-center gap-2">
@@ -584,7 +588,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.22 }}
-                className="mb-8"
+                className="mb-5"
               >
                 <LiveProtectionLog />
               </motion.div>
@@ -616,14 +620,18 @@ export default function Home() {
               transition={{ duration: 0.7, delay: 0.2 }}
             >
               <div className="space-y-3">
-                <p className="text-xs font-mono font-semibold tracking-wider"
+                <p className="text-xs font-mono font-semibold tracking-[0.2em] uppercase"
                   style={{ color: "hsl(28 91% 65%)" }}>
-                  WHY AI APPS NEED PROTECTION
+                  Where this idea came from
                 </p>
+                <h2 className="font-display text-2xl lg:text-3xl font-bold tracking-tight leading-[1.1]">
+                  Hear it from Replit's CTO
+                </h2>
                 <p className="text-sm leading-snug" style={{ color: "hsl(215 16% 62%)" }}>
-                  Most AI apps ship without protection. This is why that's dangerous.
+                  Most AI apps ship without protection. Replit CTO Luis Héctor Chávez
+                  explains the shared‑responsibility gap — exactly the problem AgentGuard fills.
                 </p>
-                <div className="relative rounded-2xl overflow-hidden" style={{
+                <div className="relative rounded-2xl overflow-hidden mt-1" style={{
                   aspectRatio: "16 / 9",
                   background: "hsl(240 25% 4%)",
                   border: "1px solid hsl(240 15% 12%)",
@@ -632,15 +640,12 @@ export default function Home() {
                   <iframe
                     src="https://www.youtube-nocookie.com/embed/F7SUuyh016A?start=2203&rel=0&modestbranding=1"
                     title="Replit CTO Luis Héctor Chávez on securing AI apps"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                     className="absolute inset-0 w-full h-full"
                     style={{ border: 0 }}
                   />
                 </div>
-                <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 50%)" }}>
-                  Replit CTO Luis Héctor Chávez explains the shared‑responsibility gap — exactly what AgentGuard fills.
-                </p>
               </div>
             </motion.div>
           </div>
