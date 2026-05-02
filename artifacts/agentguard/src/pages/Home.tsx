@@ -381,6 +381,92 @@ function SdkLine({ line }: { line: { text: string; type: string } }) {
   return <span style={{ color: "hsl(215 16% 70%)" }}>{line.text}{"\n"}</span>;
 }
 
+/* ── Live Protection Log ── */
+const LOG_ENTRIES = [
+  { label: "Prompt Injection Attempt", outcome: "Blocked", type: "threat" },
+  { label: "External API anomaly", outcome: "Stopped", type: "threat" },
+  { label: "Unsafe tool call detected", outcome: "Prevented", type: "threat" },
+  { label: "Data exfiltration pattern", outcome: "Blocked", type: "threat" },
+  { label: "Privilege escalation attempt", outcome: "Blocked", type: "threat" },
+  { label: "✅ App status", outcome: "Protected", type: "safe" },
+];
+
+function LiveProtectionLog() {
+  const [visible, setVisible] = useState(1);
+  const [cycleKey, setCycleKey] = useState(0);
+  const reduce = useReducedMotion();
+
+  useEffect(() => {
+    if (reduce) { setVisible(LOG_ENTRIES.length); return; }
+    let tid: ReturnType<typeof setTimeout>;
+    let current = 1;
+
+    const step = () => {
+      current += 1;
+      if (current > LOG_ENTRIES.length) {
+        tid = setTimeout(() => {
+          setVisible(1);
+          setCycleKey(k => k + 1);
+        }, 2800);
+      } else {
+        setVisible(current);
+        tid = setTimeout(step, 820);
+      }
+    };
+
+    tid = setTimeout(step, 820);
+    return () => clearTimeout(tid);
+  }, [cycleKey, reduce]);
+
+  return (
+    <div className="rounded-xl overflow-hidden"
+      style={{ background: "hsl(240 25% 4%)", border: "1px solid hsl(240 15% 12%)", boxShadow: "0 0 24px hsl(240 20% 4% / 0.6)" }}>
+      <div className="flex items-center gap-2 px-4 py-2.5"
+        style={{ borderBottom: "1px solid hsl(240 15% 10%)", background: "hsl(240 20% 6%)" }}>
+        <span className="h-1.5 w-1.5 rounded-full animate-pulse-slow" style={{ background: "hsl(142 71% 50%)" }} />
+        <span className="text-xs font-mono font-semibold tracking-wider" style={{ color: "hsl(142 71% 55%)" }}>
+          LIVE PROTECTION LOG
+        </span>
+        <span className="ml-auto text-xs font-mono" style={{ color: "hsl(215 16% 30%)" }}>
+          {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+        </span>
+      </div>
+      <div className="px-4 py-3 space-y-1.5" key={cycleKey}>
+        {LOG_ENTRIES.slice(0, visible).map((entry, i) => {
+          const isSafe = entry.type === "safe";
+          return (
+            <motion.div
+              key={`${cycleKey}-${i}`}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center gap-3"
+            >
+              <span className="font-mono text-xs flex-1" style={{ color: isSafe ? "hsl(215 16% 72%)" : "hsl(215 16% 52%)" }}>
+                {entry.label}
+              </span>
+              <span className="text-xs font-bold font-mono px-2 py-0.5 rounded flex-shrink-0"
+                style={isSafe
+                  ? { background: "hsl(142 71% 45% / 0.15)", color: "hsl(142 71% 58%)", border: "1px solid hsl(142 71% 45% / 0.30)" }
+                  : { background: "hsl(0 84% 60% / 0.12)", color: "hsl(0 84% 65%)", border: "1px solid hsl(0 84% 60% / 0.25)" }
+                }>
+                {entry.outcome}
+              </span>
+            </motion.div>
+          );
+        })}
+        {visible < LOG_ENTRIES.length && (
+          <div className="flex items-center gap-1 pt-0.5">
+            <span className="h-1 w-1 rounded-full animate-pulse" style={{ background: "hsl(28 91% 54%)", animationDelay: "0ms" }} />
+            <span className="h-1 w-1 rounded-full animate-pulse" style={{ background: "hsl(28 91% 54%)", animationDelay: "200ms" }} />
+            <span className="h-1 w-1 rounded-full animate-pulse" style={{ background: "hsl(28 91% 54%)", animationDelay: "400ms" }} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
@@ -426,6 +512,14 @@ export default function Home() {
             style={{ background: "radial-gradient(ellipse, hsl(28 91% 54% / 0.16) 0%, transparent 65%)" }} />
           <div className="absolute -top-32 -right-32 w-[800px] h-[600px] rounded-full blur-[140px] pointer-events-none"
             style={{ background: "radial-gradient(ellipse, hsl(257 55% 57% / 0.14) 0%, transparent 65%)" }} />
+          {/* Monitoring scan-line sweep — hidden under reduced-motion */}
+          <div className="absolute inset-0 pointer-events-none overflow-hidden motion-safe:block motion-reduce:hidden" aria-hidden="true">
+            <div className="scanline absolute left-0 right-0 h-[2px]"
+              style={{ background: "linear-gradient(90deg, transparent 0%, hsl(257 55% 57% / 0.06) 30%, hsl(28 91% 54% / 0.08) 50%, hsl(257 55% 57% / 0.06) 70%, transparent 100%)" }} />
+          </div>
+          {/* Soft pulsing monitoring glow at center — static under reduced-motion */}
+          <div className="monitoring-glow absolute inset-0 pointer-events-none" aria-hidden="true"
+            style={{ background: "radial-gradient(ellipse 70% 50% at 50% 50%, hsl(257 55% 57% / 0.04) 0%, transparent 100%)" }} />
 
           <div className="relative max-w-6xl mx-auto px-6 py-20 grid lg:grid-cols-2 gap-16 items-center w-full">
             <div>
@@ -457,19 +551,20 @@ export default function Home() {
                 className="text-lg leading-relaxed mb-10 max-w-md"
                 style={{ color: "hsl(215 16% 55%)" }}
               >
-                AgentGuard is a real-time firewall for AI agents. Intercept every action,
-                block prompt injections, and enforce least-privilege rules — before anything goes wrong.
+                AgentGuard is a real-time firewall for AI agents. Intercept every action
+                before it can leak your data, break your app's logic, or let attackers
+                hijack your agent pipeline.
               </motion.p>
 
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.15 }}
-                className="flex flex-wrap gap-3 mb-10"
+                className="flex flex-wrap gap-3 mb-8"
               >
                 <Link href="/signup">
                   <button className="btn-gradient h-11 px-7 rounded-xl text-sm font-semibold flex items-center gap-2">
-                    Get Started Free <ArrowRight className="h-4 w-4" />
+                    Start protecting my app in 2 minutes <ArrowRight className="h-4 w-4" />
                   </button>
                 </Link>
                 <a href="#how-it-works">
@@ -482,6 +577,15 @@ export default function Home() {
               </motion.div>
 
               <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.22 }}
+                className="mb-8"
+              >
+                <LiveProtectionLog />
+              </motion.div>
+
+              <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.4 }}
@@ -489,9 +593,9 @@ export default function Home() {
                 style={{ color: "hsl(215 16% 45%)" }}
               >
                 {[
-                  { t: "No credit card", c: "hsl(28 91% 60%)" },
-                  { t: "2-minute setup", c: "hsl(257 55% 70%)" },
-                  { t: "Works with any LLM", c: "hsl(28 91% 60%)" },
+                  { t: "Works with Replit", c: "hsl(28 91% 60%)" },
+                  { t: "Works with OpenAI / Claude / Gemini", c: "hsl(257 55% 70%)" },
+                  { t: "No code required", c: "hsl(28 91% 60%)" },
                 ].map(({ t, c }) => (
                   <span key={t} className="flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5" style={{ color: c }} />{t}
@@ -509,7 +613,10 @@ export default function Home() {
               <div className="space-y-3">
                 <p className="text-xs font-mono font-semibold tracking-wider"
                   style={{ color: "hsl(28 91% 65%)" }}>
-                  WHY AGENTGUARD EXISTS
+                  WHY AI APPS NEED PROTECTION
+                </p>
+                <p className="text-sm leading-snug" style={{ color: "hsl(215 16% 62%)" }}>
+                  Most AI apps ship without protection. This is why that's dangerous.
                 </p>
                 <div className="relative rounded-2xl overflow-hidden" style={{
                   aspectRatio: "16 / 9",
