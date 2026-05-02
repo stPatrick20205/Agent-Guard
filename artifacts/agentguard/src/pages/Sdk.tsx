@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Copy, CheckCircle2, Terminal, Code2, Package, Zap, Shield, Book } from "lucide-react";
+import { Copy, CheckCircle2, Terminal, Code2, Package, Zap, Shield, Book, ExternalLink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +33,60 @@ function CodeBlock({ code }: { code: string }) {
           <Copy className="h-3.5 w-3.5" />
         )}
       </Button>
+    </div>
+  );
+}
+
+const SDK_VERSION = "0.1.0";
+
+const PACKAGE_LINKS = {
+  python: {
+    registry: {
+      label: "PyPI",
+      href: "https://pypi.org/project/agentguard-py/",
+    },
+    github: {
+      label: "GitHub",
+      href: "https://github.com/agentguard/agentguard-py",
+    },
+  },
+  js: {
+    registry: {
+      label: "npm",
+      href: "https://www.npmjs.com/package/@agentguard/node",
+    },
+    github: {
+      label: "GitHub",
+      href: "https://github.com/agentguard/agentguard-node",
+    },
+  },
+} as const;
+
+function PackageLinks({ variant }: { variant: "python" | "js" }) {
+  const links = PACKAGE_LINKS[variant];
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <a
+        href={links.registry.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium hover:bg-muted transition-colors"
+      >
+        <Package className="h-3 w-3 text-muted-foreground" />
+        <span>{links.registry.label}</span>
+        <span className="text-muted-foreground">v{SDK_VERSION}</span>
+        <ExternalLink className="h-3 w-3 text-muted-foreground" />
+      </a>
+      <a
+        href={links.github.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium hover:bg-muted transition-colors"
+      >
+        <Code2 className="h-3 w-3 text-muted-foreground" />
+        <span>{links.github.label}</span>
+        <ExternalLink className="h-3 w-3 text-muted-foreground" />
+      </a>
     </div>
   );
 }
@@ -298,6 +352,8 @@ export default function Sdk() {
             <Badge variant="secondary">Zero dependencies</Badge>
           </div>
 
+          <PackageLinks variant="python" />
+
           <div className="space-y-4">
             <h2 className="text-lg font-semibold">Quick Start</h2>
             <QuickStart steps={PYTHON_STEPS} />
@@ -333,6 +389,8 @@ export default function Sdk() {
             <Badge variant="secondary">ESM &amp; CJS</Badge>
             <Badge variant="secondary">Promise-based</Badge>
           </div>
+
+          <PackageLinks variant="js" />
 
           <div className="space-y-4">
             <h2 className="text-lg font-semibold">Quick Start</h2>
@@ -375,15 +433,33 @@ export default function Sdk() {
         </CardContent>
       </Card>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" asChild>
-          <a href="https://github.com/agentguard" target="_blank" rel="noopener noreferrer">
+          <a
+            href="https://github.com/agentguard/agentguard-py"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <Code2 className="h-4 w-4 mr-2" />
-            View on GitHub
+            Python on GitHub
+          </a>
+        </Button>
+        <Button variant="outline" asChild>
+          <a
+            href="https://github.com/agentguard/agentguard-node"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Code2 className="h-4 w-4 mr-2" />
+            Node on GitHub
           </a>
         </Button>
         <Button variant="ghost" asChild>
-          <a href="https://github.com/agentguard" target="_blank" rel="noopener noreferrer">
+          <a
+            href="https://agentguard.dev/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <Book className="h-4 w-4 mr-2" />
             Full Documentation
           </a>
