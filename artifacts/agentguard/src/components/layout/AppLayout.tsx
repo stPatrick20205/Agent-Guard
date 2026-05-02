@@ -3,7 +3,7 @@ import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useEffect } from "react";
 import {
   LayoutDashboard, List, Settings2, Key, Code2, Award,
-  LogOut, Loader2, Shield, ChevronRight
+  LogOut, Loader2, ChevronRight
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -50,7 +50,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="app-light min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-7 w-7 animate-spin text-primary" />
       </div>
     );
@@ -59,22 +59,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <div className="flex min-h-screen w-full bg-background text-foreground">
+    <div className="app-light flex min-h-screen w-full bg-background text-foreground">
       {/* Sidebar */}
-      <aside className="w-56 flex-shrink-0 flex flex-col border-r border-white/6 bg-[hsl(220,20%,6%)] min-h-screen sticky top-0">
+      <aside className="w-56 flex-shrink-0 flex flex-col border-r border-gray-200 bg-white min-h-screen sticky top-0">
         {/* Logo */}
-        <div className="px-4 py-5 border-b border-white/5">
+        <div className="px-4 py-5 border-b border-gray-100">
           <Link href="/dashboard" className="flex items-center gap-2.5">
-            <img src="/logos/agentguard-logo-white.png" alt="AgentGuard" className="h-8 w-8 rounded-lg object-cover" />
-            <span className="font-bold text-base tracking-tight">AgentGuard</span>
+            <img src="/logos/agentguard-logo-original.png" alt="AgentGuard" className="h-8 w-8 rounded-lg object-cover" />
+            <span className="font-bold text-base tracking-tight text-gray-900">AgentGuard</span>
           </Link>
         </div>
 
         {/* Status */}
-        <div className="px-4 py-3 border-b border-white/5">
-          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-500/8 border border-emerald-500/15">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
-            <span className="text-xs text-emerald-400 font-semibold">Monitoring Active</span>
+        <div className="px-4 py-3 border-b border-gray-100">
+          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+            <span className="text-xs text-emerald-700 font-semibold">Monitoring Active</span>
           </div>
         </div>
 
@@ -82,7 +82,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
           {NAV_SECTIONS.map((section) => (
             <div key={section.label}>
-              <p className="px-2 mb-1.5 text-[10px] font-bold tracking-widest text-muted-foreground/50 uppercase">
+              <p className="px-2 mb-1.5 text-[10px] font-bold tracking-widest text-gray-400 uppercase">
                 {section.label}
               </p>
               <div className="space-y-0.5">
@@ -92,10 +92,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     <Link key={href} href={href}
                       className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-all group ${
                         active
-                          ? "bg-primary/15 text-primary"
-                          : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                          ? "bg-orange-50 text-primary border border-orange-100"
+                          : "text-gray-500 hover:text-gray-900 hover:bg-gray-100"
                       }`}>
-                      <Icon className={`h-4 w-4 flex-shrink-0 transition-colors ${active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
+                      <Icon className={`h-4 w-4 flex-shrink-0 transition-colors ${active ? "text-primary" : "text-gray-400 group-hover:text-gray-600"}`} />
                       <span className="flex-1">{label}</span>
                       {active && <ChevronRight className="h-3 w-3 text-primary opacity-60" />}
                     </Link>
@@ -107,15 +107,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Footer */}
-        <div className="px-4 py-4 border-t border-white/5 space-y-3">
-          <div className="px-2.5 py-2 rounded-lg bg-white/4">
-            <p className="text-xs text-muted-foreground truncate">{user.user?.email}</p>
-            <p className="text-xs text-muted-foreground/50 mt-0.5 truncate">{user.workspace?.name}</p>
+        <div className="px-4 py-4 border-t border-gray-100 space-y-3">
+          <div className="px-2.5 py-2 rounded-lg bg-gray-50 border border-gray-100">
+            <p className="text-xs text-gray-500 truncate">{user.user?.email}</p>
+            <p className="text-xs text-gray-400 mt-0.5 truncate">{user.workspace?.name}</p>
           </div>
           <button
             onClick={handleLogout}
             disabled={logout.isPending}
-            className="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-white/5 transition-all"
+            className="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-sm text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-all"
           >
             <LogOut className="h-4 w-4" />
             {logout.isPending ? "Signing out..." : "Sign out"}
@@ -124,7 +124,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 min-h-screen overflow-x-hidden">
+      <main className="flex-1 min-h-screen overflow-x-hidden bg-gray-50">
         <div className="p-6 lg:p-8 max-w-5xl">
           {children}
         </div>

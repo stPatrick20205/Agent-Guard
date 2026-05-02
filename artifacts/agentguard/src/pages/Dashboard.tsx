@@ -74,8 +74,8 @@ function FirewallDemo() {
   };
 
   return (
-    <div className="rounded-2xl border border-white/8 bg-card overflow-hidden">
-      <div className="px-5 py-4 border-b border-white/5 flex items-center justify-between">
+    <div className="rounded-2xl border border-gray-200 bg-card overflow-hidden shadow-sm">
+      <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="h-8 w-8 rounded-lg bg-primary/15 flex items-center justify-center">
             <Zap className="h-4 w-4 text-primary" />
@@ -95,7 +95,7 @@ function FirewallDemo() {
             <button key={a.label} onClick={() => run(a)} disabled={loading}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                 active === a.label && loading ? "border-primary/50 bg-primary/10 text-primary" :
-                "border-white/10 bg-white/5 hover:border-white/20 hover:bg-white/10 text-foreground"
+                "border-gray-200 bg-gray-50 hover:border-gray-300 hover:bg-gray-100 text-gray-700"
               }`}>
               {active === a.label && loading ? <Loader2 className="h-3 w-3 animate-spin inline mr-1" /> : null}
               {a.label}
@@ -139,7 +139,7 @@ export default function Dashboard() {
   const { data: stats, isLoading } = useGetStats();
 
   const STAT_CARDS = stats ? [
-    { label: "Total Actions", value: stats.total, icon: Activity, color: "border-white/10 text-white", glow: "", delay: 0 },
+    { label: "Total Actions", value: stats.total, icon: Activity, color: "border-gray-200 text-gray-700", glow: "", delay: 0 },
     { label: "Allowed", value: stats.allowed, sub: "passed all checks", icon: CheckCircle2, color: "border-blue-500/30 text-blue-400", glow: "hover:shadow-blue-500/10", delay: 0.05 },
     { label: "Blocked", value: stats.blocked, sub: "threats stopped", icon: Ban, color: "border-red-500/30 text-red-400", glow: "hover:shadow-red-500/10", delay: 0.1 },
     { label: "Injections", value: stats.promptInjectionWarnings, sub: "prompt attacks", icon: AlertTriangle, color: "border-primary/30 text-primary", glow: "hover:shadow-primary/10", delay: 0.15 },
@@ -177,10 +177,10 @@ export default function Dashboard() {
             <FirewallDemo />
 
             {/* Activity feed */}
-            <div className="rounded-2xl border border-white/8 bg-card overflow-hidden">
-              <div className="px-5 py-4 border-b border-white/5 flex items-center justify-between">
+            <div className="rounded-2xl border border-gray-200 bg-card overflow-hidden shadow-sm">
+              <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center">
+                  <div className="h-8 w-8 rounded-lg bg-gray-100 flex items-center justify-center">
                     <Activity className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div>
@@ -209,7 +209,7 @@ export default function Dashboard() {
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: i * 0.04 }}
-                        className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-white/4 transition-colors"
+                        className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-gray-50 transition-colors"
                       >
                         <div>{riskDot(log.riskLevel)}</div>
                         <div className="flex-shrink-0">{decisionBadge(log.decision)}</div>
