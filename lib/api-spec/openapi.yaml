@@ -25,6 +25,8 @@ tags:
     description: Verification certificates
   - name: ai
     description: AI-powered explanations and assistant
+  - name: admin
+    description: Platform owner dashboard (admin only)
 
 paths:
   /healthz:
@@ -379,6 +381,81 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Platform-wide stats (admin only)
+      responses:
+        "200":
+          description: Admin platform stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/recent-events:
+    get:
+      operationId: getAdminRecentEvents
+      tags: [admin]
+      summary: Recent signups, blocks, and calls across all workspaces
+      responses:
+        "200":
+          description: Recent platform events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminRecentEvents"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/workspaces:
+    get:
+      operationId: getAdminWorkspaces
+      tags: [admin]
+      summary: List all workspaces with usage stats
+      responses:
+        "200":
+          description: All workspaces
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminWorkspacesResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /ai/summary:
     get:
       operationId: getAiSummary
@@ -524,10 +601,12 @@ components:
           type: integer
         email:
           type: string
+        isAdmin:
+          type: boolean
         createdAt:
           type: string
           format: date-time
-      required: [id, email, createdAt]
+      required: [id, email, isAdmin, createdAt]
 
     Workspace:
       type: object
@@ -811,3 +890,137 @@ components:
           type: boolean
         failOpenOnError:
           type: boolean
+
+    AdminStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalWorkspaces:
+          type: integer
+        activeWorkspaces:
+          type: integer
+        signupsToday:
+          type: integer
+        signupsThisWeek:
+          type: integer
+        totalCalls:
+          type: integer
+        callsToday:
+          type: integer
+        callsLastHour:
+          type: integer
+        totalBlocks:
+          type: integer
+        totalInjections:
+          type: integer
+      required: [totalUsers, totalWorkspaces, activeWorkspaces, signupsToday, signupsThisWeek, totalCalls, callsToday, callsLastHour, totalBlocks, totalInjections]
+
+    AdminSignup:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, email, createdAt]
+
+    AdminBlockEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        workspaceId:
+          type: integer
+        workspaceName:
+          type: string
+        appName:
+          type: ["string", "null"]
+        action:
+          type: string
+        reason:
+          type: string
+        riskLevel:
+          type: string
+        decision:
+          type: string
+        promptInjectionDetected:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, workspaceId, workspaceName, appName, action, reason, riskLevel, decision, promptInjectionDetected, createdAt]
+
+    AdminCallEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        workspaceId:
+          type: integer
+        workspaceName:
+          type: string
+        action:
+          type: string
+        decision:
+          type: string
+        riskLevel:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, workspaceId, workspaceName, action, decision, riskLevel, createdAt]
+
+    AdminRecentEvents:
+      type: object
+      properties:
+        recentSignups:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminSignup"
+        recentBlocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminBlockEvent"
+        recentCalls:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminCallEvent"
+      required: [recentSignups, recentBlocks, recentCalls]
+
+    AdminWorkspace:
+      type: object
+      properties:
+        workspaceId:
+          type: integer
+        workspaceName:
+          type: string
+        appName:
+          type: ["string", "null"]
+        ownerEmail:
+          type: string
+        isAdmin:
+          type: boolean
+        totalCalls:
+          type: integer
+        blockedCalls:
+          type: integer
+        lastActivityAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required: [workspaceId, workspaceName, appName, ownerEmail, isAdmin, totalCalls, blockedCalls, lastActivityAt, createdAt]
+
+    AdminWorkspacesResponse:
+      type: object
+      properties:
+        workspaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminWorkspace"
+      required: [workspaces]

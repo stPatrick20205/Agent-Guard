@@ -3,7 +3,7 @@ import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, List, Settings2, Key, Code2, Award,
-  LogOut, Loader2, Menu, X
+  LogOut, Loader2, Menu, X, Crown
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -105,6 +105,32 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* Navigation */}
       <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        {user.user?.isAdmin && (
+          <div>
+            <p className="px-2 mb-2 text-[10px] font-bold tracking-widest uppercase"
+              style={{ color: "hsl(28 91% 60%)" }}>
+              Platform Owner
+            </p>
+            <div className="space-y-0.5">
+              <Link href="/admin"
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all group relative ${
+                  location === "/admin" ? "text-white" : "hover:text-white"
+                }`}
+                style={location === "/admin" ? {
+                  background: "hsl(240 15% 12%)",
+                  borderLeft: "2px solid hsl(28 91% 54%)",
+                  color: "white",
+                } : {
+                  color: "hsl(215 16% 48%)",
+                  paddingLeft: "14px",
+                }}>
+                <Crown className="h-4 w-4 flex-shrink-0"
+                  style={location === "/admin" ? { color: "hsl(28 91% 54%)" } : {}} />
+                <span className="flex-1">Mission Control</span>
+              </Link>
+            </div>
+          </div>
+        )}
         {NAV_SECTIONS.map((section) => (
           <div key={section.label}>
             <p className="px-2 mb-2 text-[10px] font-bold tracking-widest uppercase"

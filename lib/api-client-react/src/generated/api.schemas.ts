@@ -22,6 +22,7 @@ export interface AuthCredentials {
 export interface User {
   id: number;
   email: string;
+  isAdmin: boolean;
   createdAt: string;
 }
 
@@ -221,6 +222,73 @@ export interface WorkspaceSettingsUpdate {
   appName?: string;
   emailAlertsEnabled?: boolean;
   failOpenOnError?: boolean;
+}
+
+export interface AdminStats {
+  totalUsers: number;
+  totalWorkspaces: number;
+  activeWorkspaces: number;
+  signupsToday: number;
+  signupsThisWeek: number;
+  totalCalls: number;
+  callsToday: number;
+  callsLastHour: number;
+  totalBlocks: number;
+  totalInjections: number;
+}
+
+export interface AdminSignup {
+  id: number;
+  email: string;
+  createdAt: string;
+}
+
+export interface AdminBlockEvent {
+  id: number;
+  workspaceId: number;
+  workspaceName: string;
+  /** @nullable */
+  appName: string | null;
+  action: string;
+  reason: string;
+  riskLevel: string;
+  decision: string;
+  promptInjectionDetected: boolean;
+  createdAt: string;
+}
+
+export interface AdminCallEvent {
+  id: number;
+  workspaceId: number;
+  workspaceName: string;
+  action: string;
+  decision: string;
+  riskLevel: string;
+  createdAt: string;
+}
+
+export interface AdminRecentEvents {
+  recentSignups: AdminSignup[];
+  recentBlocks: AdminBlockEvent[];
+  recentCalls: AdminCallEvent[];
+}
+
+export interface AdminWorkspace {
+  workspaceId: number;
+  workspaceName: string;
+  /** @nullable */
+  appName: string | null;
+  ownerEmail: string;
+  isAdmin: boolean;
+  totalCalls: number;
+  blockedCalls: number;
+  /** @nullable */
+  lastActivityAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminWorkspacesResponse {
+  workspaces: AdminWorkspace[];
 }
 
 export type GetLogsParams = {

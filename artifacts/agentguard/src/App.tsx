@@ -14,6 +14,7 @@ import Sdk from "@/pages/Sdk";
 import Certificates from "@/pages/Certificates";
 import VerifyCertificate from "@/pages/VerifyCertificate";
 import Settings from "@/pages/Settings";
+import Admin from "@/pages/Admin";
 import { AppLayout } from "@/components/layout/AppLayout";
 
 const queryClient = new QueryClient({
@@ -36,6 +37,7 @@ function AuthenticatedRoutes() {
         <Route path="/sdk" component={Sdk} />
         <Route path="/certificates" component={Certificates} />
         <Route path="/settings" component={Settings} />
+        <Route path="/admin" component={Admin} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

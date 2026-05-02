@@ -9,6 +9,7 @@ import statsRouter from "./stats";
 import certificatesRouter from "./certificates";
 import settingsRouter from "./settings";
 import aiRouter from "./ai";
+import adminRouter from "./admin";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(statsRouter);
 router.use(certificatesRouter);
 router.use(settingsRouter);
 router.use(aiRouter);
+router.use(adminRouter);
 
 export default router;

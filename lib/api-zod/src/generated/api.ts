@@ -38,6 +38,7 @@ export const LoginResponse = zod.object({
   user: zod.object({
     id: zod.number(),
     email: zod.string(),
+    isAdmin: zod.boolean(),
     createdAt: zod.coerce.date(),
   }),
   workspace: zod.object({
@@ -57,6 +58,7 @@ export const GetMeResponse = zod.object({
   user: zod.object({
     id: zod.number(),
     email: zod.string(),
+    isAdmin: zod.boolean(),
     createdAt: zod.coerce.date(),
   }),
   workspace: zod.object({
@@ -266,6 +268,79 @@ export const AskAiBody = zod.object({
 
 export const AskAiResponse = zod.object({
   answer: zod.string(),
+});
+
+/**
+ * @summary Platform-wide stats (admin only)
+ */
+export const GetAdminStatsResponse = zod.object({
+  totalUsers: zod.number(),
+  totalWorkspaces: zod.number(),
+  activeWorkspaces: zod.number(),
+  signupsToday: zod.number(),
+  signupsThisWeek: zod.number(),
+  totalCalls: zod.number(),
+  callsToday: zod.number(),
+  callsLastHour: zod.number(),
+  totalBlocks: zod.number(),
+  totalInjections: zod.number(),
+});
+
+/**
+ * @summary Recent signups, blocks, and calls across all workspaces
+ */
+export const GetAdminRecentEventsResponse = zod.object({
+  recentSignups: zod.array(
+    zod.object({
+      id: zod.number(),
+      email: zod.string(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+  recentBlocks: zod.array(
+    zod.object({
+      id: zod.number(),
+      workspaceId: zod.number(),
+      workspaceName: zod.string(),
+      appName: zod.string().nullable(),
+      action: zod.string(),
+      reason: zod.string(),
+      riskLevel: zod.string(),
+      decision: zod.string(),
+      promptInjectionDetected: zod.boolean(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+  recentCalls: zod.array(
+    zod.object({
+      id: zod.number(),
+      workspaceId: zod.number(),
+      workspaceName: zod.string(),
+      action: zod.string(),
+      decision: zod.string(),
+      riskLevel: zod.string(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary List all workspaces with usage stats
+ */
+export const GetAdminWorkspacesResponse = zod.object({
+  workspaces: zod.array(
+    zod.object({
+      workspaceId: zod.number(),
+      workspaceName: zod.string(),
+      appName: zod.string().nullable(),
+      ownerEmail: zod.string(),
+      isAdmin: zod.boolean(),
+      totalCalls: zod.number(),
+      blockedCalls: zod.number(),
+      lastActivityAt: zod.coerce.date().nullable(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
 });
 
 /**

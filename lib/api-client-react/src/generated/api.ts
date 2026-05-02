@@ -18,6 +18,9 @@ import type {
 
 import type {
   ActionLog,
+  AdminRecentEvents,
+  AdminStats,
+  AdminWorkspacesResponse,
   AiAnswer,
   AiSummary,
   ApiKey,
@@ -1230,6 +1233,231 @@ export const useAskAi = <
 > => {
   return useMutation(getAskAiMutationOptions(options));
 };
+
+/**
+ * @summary Platform-wide stats (admin only)
+ */
+export const getGetAdminStatsUrl = () => {
+  return `/api/admin/stats`;
+};
+
+export const getAdminStats = async (
+  options?: RequestInit,
+): Promise<AdminStats> => {
+  return customFetch<AdminStats>(getGetAdminStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAdminStatsQueryKey = () => {
+  return [`/api/admin/stats`] as const;
+};
+
+export const getGetAdminStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAdminStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAdminStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminStats>>> = ({
+    signal,
+  }) => getAdminStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAdminStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAdminStats>>
+>;
+export type GetAdminStatsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Platform-wide stats (admin only)
+ */
+
+export function useGetAdminStats<
+  TData = Awaited<ReturnType<typeof getAdminStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAdminStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Recent signups, blocks, and calls across all workspaces
+ */
+export const getGetAdminRecentEventsUrl = () => {
+  return `/api/admin/recent-events`;
+};
+
+export const getAdminRecentEvents = async (
+  options?: RequestInit,
+): Promise<AdminRecentEvents> => {
+  return customFetch<AdminRecentEvents>(getGetAdminRecentEventsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAdminRecentEventsQueryKey = () => {
+  return [`/api/admin/recent-events`] as const;
+};
+
+export const getGetAdminRecentEventsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAdminRecentEvents>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminRecentEvents>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAdminRecentEventsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAdminRecentEvents>>
+  > = ({ signal }) => getAdminRecentEvents({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminRecentEvents>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAdminRecentEventsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAdminRecentEvents>>
+>;
+export type GetAdminRecentEventsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Recent signups, blocks, and calls across all workspaces
+ */
+
+export function useGetAdminRecentEvents<
+  TData = Awaited<ReturnType<typeof getAdminRecentEvents>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminRecentEvents>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAdminRecentEventsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List all workspaces with usage stats
+ */
+export const getGetAdminWorkspacesUrl = () => {
+  return `/api/admin/workspaces`;
+};
+
+export const getAdminWorkspaces = async (
+  options?: RequestInit,
+): Promise<AdminWorkspacesResponse> => {
+  return customFetch<AdminWorkspacesResponse>(getGetAdminWorkspacesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAdminWorkspacesQueryKey = () => {
+  return [`/api/admin/workspaces`] as const;
+};
+
+export const getGetAdminWorkspacesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAdminWorkspaces>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminWorkspaces>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAdminWorkspacesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAdminWorkspaces>>
+  > = ({ signal }) => getAdminWorkspaces({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminWorkspaces>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAdminWorkspacesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAdminWorkspaces>>
+>;
+export type GetAdminWorkspacesQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary List all workspaces with usage stats
+ */
+
+export function useGetAdminWorkspaces<
+  TData = Awaited<ReturnType<typeof getAdminWorkspaces>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminWorkspaces>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAdminWorkspacesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get a short AI-generated activity summary for the dashboard
