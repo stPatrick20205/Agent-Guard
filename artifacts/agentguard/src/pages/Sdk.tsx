@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-function CodeBlock({ code, language = "python" }: { code: string; language?: string }) {
+function CodeBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
 
   const copy = () => {
@@ -37,34 +37,26 @@ function CodeBlock({ code, language = "python" }: { code: string; language?: str
   );
 }
 
-const steps = [
+const PYTHON_STEPS = [
   {
     step: 1,
     icon: Package,
     title: "Install the SDK",
-    content: (
-      <CodeBlock code="pip install agentguard-py" language="bash" />
-    ),
+    code: "pip install agentguard-py",
   },
   {
     step: 2,
     icon: Terminal,
     title: "Initialize with your API key",
-    content: (
-      <CodeBlock
-        code={`from agentguard import AgentGuard
+    code: `from agentguard import AgentGuard
 
-guard = AgentGuard(api_key="ag_live_YOUR_KEY_HERE")`}
-      />
-    ),
+guard = AgentGuard(api_key="ag_live_YOUR_KEY_HERE")`,
   },
   {
     step: 3,
     icon: Shield,
     title: "Check actions before executing",
-    content: (
-      <CodeBlock
-        code={`decision = guard.check(
+    code: `decision = guard.check(
     action="send_email",
     payload={"to": "user@example.com", "body": "Hello!"}
 )
@@ -72,13 +64,43 @@ guard = AgentGuard(api_key="ag_live_YOUR_KEY_HERE")`}
 if decision.action == "block":
     return "Action blocked by security policy."
 
-# Continue with the action...`}
-      />
-    ),
+# Continue with the action...`,
   },
 ];
 
-const examples = {
+const JS_STEPS = [
+  {
+    step: 1,
+    icon: Package,
+    title: "Install the SDK",
+    code: "npm install @agentguard/node",
+  },
+  {
+    step: 2,
+    icon: Terminal,
+    title: "Initialize with your API key",
+    code: `import { AgentGuard } from "@agentguard/node";
+
+const guard = new AgentGuard({ apiKey: "ag_live_YOUR_KEY_HERE" });`,
+  },
+  {
+    step: 3,
+    icon: Shield,
+    title: "Check actions before executing",
+    code: `const decision = await guard.check({
+  action: "send_email",
+  payload: { to: "user@example.com", body: "Hello!" },
+});
+
+if (decision.action === "block") {
+  return "Action blocked by security policy.";
+}
+
+// Continue with the action...`,
+  },
+];
+
+const PYTHON_EXAMPLES = {
   basic: `from agentguard import AgentGuard
 
 guard = AgentGuard(api_key="ag_live_YOUR_KEY")
@@ -88,10 +110,10 @@ def send_email(to: str, body: str):
         action="send_email",
         payload={"to": to, "body": body}
     )
-    
+
     if decision.action == "block":
         raise Exception(f"Blocked: {decision.reason}")
-    
+
     # Your email sending logic here...
     print(f"Email sent to {to}")`,
 
@@ -108,13 +130,13 @@ def agent_action(user_id: str, agent_id: str, action: str, payload: dict):
         agent_id=agent_id,     # Identifies which agent is acting
         app_name="my-ai-app"   # Appears in dashboard logs
     )
-    
+
     if decision.risk_level == "critical":
         alert_security_team(agent_id, action, decision.reason)
-    
+
     if decision.action == "block":
         return {"error": "Action blocked", "reason": decision.reason}
-    
+
     # Execute the action...`,
 
   async_: `import asyncio
@@ -131,82 +153,211 @@ async def process_batch(items: list):
         )
         for item in items
     ])
-    
+
     blocked = [r for r in results if r.action == "block"]
     if blocked:
         print(f"Blocked {len(blocked)} items")
-    
+
     return results`,
 };
+
+const JS_EXAMPLES = {
+  basic: `import { AgentGuard } from "@agentguard/node";
+
+const guard = new AgentGuard({ apiKey: "ag_live_YOUR_KEY" });
+
+export async function sendEmail(to: string, body: string) {
+  const decision = await guard.check({
+    action: "send_email",
+    payload: { to, body },
+  });
+
+  if (decision.action === "block") {
+    throw new Error(\`Blocked: \${decision.reason}\`);
+  }
+
+  // Your email sending logic here...
+  console.log(\`Email sent to \${to}\`);
+}`,
+
+  context: `import { AgentGuard } from "@agentguard/node";
+
+const guard = new AgentGuard({ apiKey: "ag_live_YOUR_KEY" });
+
+export async function agentAction(opts: {
+  userId: string;
+  agentId: string;
+  action: string;
+  payload: Record<string, unknown>;
+}) {
+  const decision = await guard.check({
+    action: opts.action,
+    payload: opts.payload,
+    appUserId: opts.userId,   // Enables cross-user access detection
+    agentId: opts.agentId,    // Identifies which agent is acting
+    appName: "my-ai-app",     // Appears in dashboard logs
+  });
+
+  if (decision.riskLevel === "critical") {
+    await alertSecurityTeam(opts.agentId, opts.action, decision.reason);
+  }
+
+  if (decision.action === "block") {
+    return { error: "Action blocked", reason: decision.reason };
+  }
+
+  // Execute the action...
+}`,
+
+  express: `import express from "express";
+import { AgentGuard } from "@agentguard/node";
+
+const guard = new AgentGuard({ apiKey: process.env.AGENTGUARD_KEY! });
+const app = express();
+app.use(express.json());
+
+// Wrap any route that an LLM agent can trigger
+app.post("/agent/run", async (req, res) => {
+  const decision = await guard.check({
+    action: req.body.action,
+    payload: req.body.payload,
+    agentId: req.body.agentId,
+    appUserId: req.user?.id,
+  });
+
+  if (decision.action === "block") {
+    return res.status(403).json({ error: decision.reason });
+  }
+
+  const result = await runAgentAction(req.body);
+  res.json(result);
+});`,
+};
+
+function QuickStart({ steps }: { steps: typeof PYTHON_STEPS }) {
+  return (
+    <div className="space-y-4">
+      {steps.map((s, i) => (
+        <motion.div
+          key={s.step}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: i * 0.08 }}
+        >
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-3 text-base">
+                <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <span className="text-xs font-bold text-primary">{s.step}</span>
+                </div>
+                <s.icon className="h-4 w-4 text-muted-foreground" />
+                {s.title}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CodeBlock code={s.code} />
+            </CardContent>
+          </Card>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
 
 export default function Sdk() {
   return (
     <div className="space-y-8 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Python SDK</h1>
+        <h1 className="text-2xl font-bold tracking-tight">SDK</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Integrate AgentGuard into your AI app in under 2 minutes
+          Integrate AgentGuard into your AI app in under 2 minutes — Python or JavaScript / Node.js.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <Badge variant="secondary" className="gap-1.5">
-          <div className="h-1.5 w-1.5 rounded-full bg-green-400" />
-          Python 3.8+
-        </Badge>
-        <Badge variant="secondary">Async support</Badge>
-        <Badge variant="secondary">Type hints</Badge>
-        <Badge variant="secondary">Zero dependencies</Badge>
-      </div>
+      <Tabs defaultValue="python">
+        <TabsList className="mb-6">
+          <TabsTrigger value="python" className="gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-yellow-400" />
+            Python
+          </TabsTrigger>
+          <TabsTrigger value="js" className="gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+            JavaScript / Node.js
+          </TabsTrigger>
+        </TabsList>
 
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Quick Start</h2>
-        {steps.map((s, i) => (
-          <motion.div
-            key={s.step}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-          >
+        {/* ── PYTHON ── */}
+        <TabsContent value="python" className="space-y-8">
+          <div className="flex flex-wrap gap-3">
+            <Badge variant="secondary" className="gap-1.5">
+              <div className="h-1.5 w-1.5 rounded-full bg-green-400" />
+              Python 3.8+
+            </Badge>
+            <Badge variant="secondary">Async support</Badge>
+            <Badge variant="secondary">Type hints</Badge>
+            <Badge variant="secondary">Zero dependencies</Badge>
+          </div>
+
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">Quick Start</h2>
+            <QuickStart steps={PYTHON_STEPS} />
+          </div>
+
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">Integration Patterns</h2>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-3 text-base">
-                  <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <span className="text-xs font-bold text-primary">{s.step}</span>
-                  </div>
-                  <s.icon className="h-4 w-4 text-muted-foreground" />
-                  {s.title}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>{s.content}</CardContent>
+              <CardContent className="pt-4">
+                <Tabs defaultValue="basic">
+                  <TabsList className="mb-4">
+                    <TabsTrigger value="basic">Basic</TabsTrigger>
+                    <TabsTrigger value="context">With Context</TabsTrigger>
+                    <TabsTrigger value="async">Async</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="basic"><CodeBlock code={PYTHON_EXAMPLES.basic} /></TabsContent>
+                  <TabsContent value="context"><CodeBlock code={PYTHON_EXAMPLES.context} /></TabsContent>
+                  <TabsContent value="async"><CodeBlock code={PYTHON_EXAMPLES.async_} /></TabsContent>
+                </Tabs>
+              </CardContent>
             </Card>
-          </motion.div>
-        ))}
-      </div>
+          </div>
+        </TabsContent>
 
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Integration Patterns</h2>
-        <Card>
-          <CardContent className="pt-4">
-            <Tabs defaultValue="basic">
-              <TabsList className="mb-4">
-                <TabsTrigger value="basic">Basic</TabsTrigger>
-                <TabsTrigger value="context">With Context</TabsTrigger>
-                <TabsTrigger value="async">Async</TabsTrigger>
-              </TabsList>
-              <TabsContent value="basic">
-                <CodeBlock code={examples.basic} />
-              </TabsContent>
-              <TabsContent value="context">
-                <CodeBlock code={examples.context} />
-              </TabsContent>
-              <TabsContent value="async">
-                <CodeBlock code={examples.async_} />
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-      </div>
+        {/* ── JAVASCRIPT / NODE ── */}
+        <TabsContent value="js" className="space-y-8">
+          <div className="flex flex-wrap gap-3">
+            <Badge variant="secondary" className="gap-1.5">
+              <div className="h-1.5 w-1.5 rounded-full bg-green-400" />
+              Node.js 18+
+            </Badge>
+            <Badge variant="secondary">TypeScript ready</Badge>
+            <Badge variant="secondary">ESM &amp; CJS</Badge>
+            <Badge variant="secondary">Promise-based</Badge>
+          </div>
+
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">Quick Start</h2>
+            <QuickStart steps={JS_STEPS} />
+          </div>
+
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">Integration Patterns</h2>
+            <Card>
+              <CardContent className="pt-4">
+                <Tabs defaultValue="basic">
+                  <TabsList className="mb-4">
+                    <TabsTrigger value="basic">Basic</TabsTrigger>
+                    <TabsTrigger value="context">With Context</TabsTrigger>
+                    <TabsTrigger value="express">Express</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="basic"><CodeBlock code={JS_EXAMPLES.basic} /></TabsContent>
+                  <TabsContent value="context"><CodeBlock code={JS_EXAMPLES.context} /></TabsContent>
+                  <TabsContent value="express"><CodeBlock code={JS_EXAMPLES.express} /></TabsContent>
+                </Tabs>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
 
       <Card className="border-primary/20 bg-primary/5">
         <CardContent className="p-5">

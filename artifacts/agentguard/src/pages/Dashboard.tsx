@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity, Ban, Zap, Loader2, CheckCircle2,
-  AlertTriangle, ChevronRight, Clock, BarChart2, Timer
+  AlertTriangle, ChevronRight, Clock, BarChart2, Timer, ShieldAlert, Eye, Gauge
 } from "lucide-react";
 import { useGetStats, useGetMe, type ActionLog } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -329,6 +329,17 @@ export default function Dashboard() {
       delay: 0,
     },
     {
+      label: "Allowed",
+      value: stats.allowed,
+      sub: "passed checks",
+      icon: CheckCircle2,
+      color: "hsl(142 71% 45% / 0.25)",
+      glowColor: "hsl(142 71% 45% / 0.10)",
+      sparkColor: "hsl(142 71% 55%)",
+      sparkSeed: 1,
+      delay: 0.05,
+    },
+    {
       label: "Blocked",
       value: stats.blocked,
       sub: "threats stopped",
@@ -337,8 +348,33 @@ export default function Dashboard() {
       glowColor: "hsl(0 84% 60% / 0.10)",
       sparkColor: "hsl(0 84% 65%)",
       sparkSeed: 2,
-      delay: 0.05,
+      delay: 0.10,
     },
+    {
+      label: "Review",
+      value: stats.review,
+      sub: "needs human eyes",
+      icon: Eye,
+      color: "hsl(45 93% 47% / 0.25)",
+      glowColor: "hsl(45 93% 47% / 0.10)",
+      sparkColor: "hsl(45 93% 60%)",
+      sparkSeed: 5,
+      delay: 0.15,
+    },
+    {
+      label: "Injections",
+      value: stats.promptInjectionWarnings,
+      sub: "prompt-injection hits",
+      icon: ShieldAlert,
+      color: "hsl(0 84% 60% / 0.25)",
+      glowColor: "hsl(0 84% 60% / 0.10)",
+      sparkColor: "hsl(0 84% 70%)",
+      sparkSeed: 7,
+      delay: 0.20,
+    },
+  ] : [];
+
+  const SECONDARY_CARDS = stats ? [
     {
       label: "Risk Score",
       value: stats.total === 0 ? "—" : stats.riskScore,
@@ -348,7 +384,7 @@ export default function Dashboard() {
       glowColor: "hsl(28 91% 54% / 0.10)",
       sparkColor: "hsl(28 91% 65%)",
       sparkSeed: 4,
-      delay: 0.10,
+      delay: 0.25,
     },
     {
       label: "Avg Latency",
@@ -359,9 +395,19 @@ export default function Dashboard() {
       glowColor: "hsl(214 85% 58% / 0.10)",
       sparkColor: "hsl(214 85% 65%)",
       sparkSeed: 6,
-      delay: 0.15,
+      delay: 0.30,
     },
   ] : [];
+
+  // Rate limit: 20 actions / 60 seconds per workspace (mirrors firewall middleware).
+  const RATE_LIMIT_MAX = 20;
+  const recentMinuteCount = stats?.recentActivity?.filter(
+    (a) => Date.now() - new Date(a.createdAt).getTime() < 60_000
+  ).length ?? 0;
+  const ratePct = Math.min(100, Math.round((recentMinuteCount / RATE_LIMIT_MAX) * 100));
+  const rateColor = ratePct >= 90 ? "hsl(0 84% 65%)"
+    : ratePct >= 60 ? "hsl(28 91% 65%)"
+    : "hsl(142 71% 55%)";
 
   return (
     <div className="space-y-6">
@@ -386,9 +432,49 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
-          {/* Stats grid — Requests, Blocked, Risk Score, Avg Latency */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Primary stats — Requests, Allowed, Blocked, Review, Injections */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             {STAT_CARDS.map((card) => <StatCard key={card.label} {...card} />)}
+          </div>
+
+          {/* Secondary metrics + rate limit usage */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {SECONDARY_CARDS.map((card) => <StatCard key={card.label} {...card} />)}
+
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
+              <div className="relative p-5 rounded-2xl overflow-hidden h-full"
+                style={{
+                  background: "hsl(240 18% 8%)",
+                  border: `1px solid ${rateColor.replace(")", " / 0.25)")}`,
+                  boxShadow: `inset 0 0 0 1px ${rateColor.replace(")", " / 0.25)")}, 0 0 20px ${rateColor.replace(")", " / 0.10)")}`,
+                }}>
+                <div className="flex items-start justify-between mb-3">
+                  <div className="h-9 w-9 rounded-xl flex items-center justify-center"
+                    style={{ background: rateColor.replace(")", " / 0.10)"), border: `1px solid ${rateColor.replace(")", " / 0.25)")}` }}>
+                    <Gauge className="h-4 w-4" style={{ color: rateColor }} />
+                  </div>
+                  <span className="text-xs font-mono font-semibold tabular-nums" style={{ color: rateColor }}>
+                    {recentMinuteCount}/{RATE_LIMIT_MAX}
+                  </span>
+                </div>
+                <div className="font-display text-3xl font-bold tabular-nums text-white">
+                  {ratePct}%
+                </div>
+                <div className="text-sm mt-1" style={{ color: "hsl(215 16% 55%)" }}>Rate Limit</div>
+                <div className="text-xs mt-0.5" style={{ color: "hsl(215 16% 38%)" }}>
+                  {recentMinuteCount === 0 ? "no calls last 60s" : `${RATE_LIMIT_MAX} actions / min`}
+                </div>
+                <div className="mt-3 h-1.5 rounded-full overflow-hidden" style={{ background: "hsl(240 20% 12%)" }}>
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${ratePct}%` }}
+                    transition={{ duration: 0.6, ease: "easeOut" }}
+                    className="h-full rounded-full"
+                    style={{ background: rateColor, boxShadow: `0 0 8px ${rateColor}` }}
+                  />
+                </div>
+              </div>
+            </motion.div>
           </div>
 
           {/* Live ticker */}
