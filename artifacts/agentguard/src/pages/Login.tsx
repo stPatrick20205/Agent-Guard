@@ -19,8 +19,8 @@ export default function Login() {
     login.mutate(
       { data: { email, password } },
       {
-        onSuccess: () => {
-          setLocation("/dashboard");
+        onSuccess: (data) => {
+          setLocation(data.user.isAdmin ? "/admin" : "/dashboard");
         },
         onError: (err: unknown) => {
           const apiError = err as { data?: { error?: string }; message?: string };
