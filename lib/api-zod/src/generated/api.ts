@@ -49,6 +49,10 @@ export const LoginResponse = zod.object({
     failOpenOnError: zod.boolean(),
     createdAt: zod.coerce.date(),
   }),
+  apiKey: zod
+    .string()
+    .nullish()
+    .describe("Plaintext API key — only returned on signup. Null for login."),
 });
 
 /**
@@ -69,6 +73,10 @@ export const GetMeResponse = zod.object({
     failOpenOnError: zod.boolean(),
     createdAt: zod.coerce.date(),
   }),
+  apiKey: zod
+    .string()
+    .nullish()
+    .describe("Plaintext API key — only returned on signup. Null for login."),
 });
 
 /**

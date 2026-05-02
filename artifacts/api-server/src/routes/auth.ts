@@ -47,7 +47,7 @@ router.post("/auth/signup", async (req, res): Promise<void> => {
     blockSensitiveExfiltration: true,
   });
 
-  const { fullKey: _fullKey, keyHash, keyPreview } = generateApiKey();
+  const { fullKey, keyHash, keyPreview } = generateApiKey();
   await db.insert(apiKeysTable).values({
     workspaceId: workspace.id,
     keyHash,
@@ -68,6 +68,7 @@ router.post("/auth/signup", async (req, res): Promise<void> => {
       failOpenOnError: workspace.failOpenOnError,
       createdAt: workspace.createdAt,
     },
+    apiKey: fullKey,
   });
 });
 

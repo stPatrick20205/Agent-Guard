@@ -21,7 +21,7 @@
 - **Backend:** Express 5, Drizzle ORM, PostgreSQL, express-session (connect-pg-simple), bcryptjs, nanoid
 - **Frontend:** React 18, Vite, TailwindCSS v4, shadcn/ui, TanStack Query v5, wouter, framer-motion
 - **API contract:** OpenAPI 3.1 → Orval → React Query hooks + Zod schemas
-- **Auth:** Session-based (express-session + connect-pg-simple), no external auth provider
+- **Auth:** Session-based (express-session + connect-pg-simple). Two flows: (1) email + bcrypt password (`/api/auth/signup`, `/api/auth/login`); (2) Sign in with Replit OIDC via `openid-client` v6 with PKCE (`/api/auth/replit/login`, `/api/auth/replit/callback`). OIDC requires `email_verified=true` and links/creates the local user by email. `INITIAL_ADMIN_EMAIL` env (comma-separated) auto-promotes matching emails to admin. Zero-friction onboarding: signup returns plaintext API key in the response; OIDC callback sets a 60s `ag_new_apikey` cookie. The dashboard `OnboardingQuickstart` card reads either source and shows ready-to-paste Node/Python/curl snippets.
 
 ### Database tables
 

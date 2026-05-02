@@ -137,6 +137,8 @@ export default function Login() {
               </div>
             </div>
 
+            <OAuthButton provider="replit" primary />
+
             <div className="grid grid-cols-3 gap-2">
               <OAuthButton provider="github" />
               <OAuthButton provider="google" />

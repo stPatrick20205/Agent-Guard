@@ -11,6 +11,7 @@ import { AiSummaryCard } from "@/components/dashboard/AiSummaryCard";
 import { ActivityTimeline } from "@/components/dashboard/ActivityTimeline";
 import { AskAgentGuard } from "@/components/dashboard/AskAgentGuard";
 import { CertificateCard } from "@/components/dashboard/CertificateCard";
+import { OnboardingQuickstart } from "@/components/dashboard/OnboardingQuickstart";
 import { LogDetailPanel } from "@/components/LogDetailPanel";
 
 function DecisionBadge({ decision }: { decision: ActionLog["decision"] }) {
@@ -438,6 +439,9 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
+          {/* Onboarding quickstart — auto-hides after dismiss */}
+          <OnboardingQuickstart />
+
           {/* Primary stats — Requests, Allowed, Blocked, Review, Injections */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {STAT_CARDS.map((card) => <StatCard key={card.label} {...card} />)}

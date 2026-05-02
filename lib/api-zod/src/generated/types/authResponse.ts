@@ -11,4 +11,9 @@ import type { Workspace } from "./workspace";
 export interface AuthResponse {
   user: User;
   workspace: Workspace;
+  /**
+   * Plaintext API key — only returned on signup. Null for login.
+   * @nullable
+   */
+  apiKey?: string | null;
 }

@@ -658,6 +658,9 @@ components:
           $ref: "#/components/schemas/User"
         workspace:
           $ref: "#/components/schemas/Workspace"
+        apiKey:
+          type: ["string", "null"]
+          description: Plaintext API key — only returned on signup. Null for login.
       required: [user, workspace]
 
     ApiKey:

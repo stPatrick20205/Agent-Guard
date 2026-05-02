@@ -26,8 +26,11 @@ export default function Signup() {
     signup.mutate(
       { data: { email, password } },
       {
-        onSuccess: () => {
-          setLocation("/dashboard");
+        onSuccess: (data) => {
+          if (data.apiKey) {
+            try { sessionStorage.setItem("ag_onboarding_key", data.apiKey); } catch {}
+          }
+          setLocation("/dashboard?welcome=1");
         },
         onError: (err: unknown) => {
           const apiError = err as { data?: { error?: string }; message?: string };
@@ -144,6 +147,8 @@ export default function Signup() {
                   <span className="px-3 bg-card" style={{ color: "hsl(215 16% 40%)" }}>or</span>
                 </div>
               </div>
+
+              <OAuthButton provider="replit" primary />
 
               <div className="grid grid-cols-3 gap-2">
                 <OAuthButton provider="github" />
