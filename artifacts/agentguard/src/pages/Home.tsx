@@ -437,7 +437,7 @@ function LiveProtectionLog() {
           {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
         </span>
       </div>
-      <div className="px-3 sm:px-4 py-3 space-y-1.5" key={cycleKey}>
+      <div className="px-3 sm:px-4 py-3 space-y-1.5 min-h-[176px]" key={cycleKey}>
         {LOG_ENTRIES.slice(0, visible).map((entry, i) => {
           const isSafe = entry.type === "safe";
           return (
@@ -525,7 +525,7 @@ export default function Home() {
           <div className="monitoring-glow absolute inset-0 pointer-events-none" aria-hidden="true"
             style={{ background: "radial-gradient(ellipse 70% 50% at 50% 50%, hsl(257 55% 57% / 0.04) 0%, transparent 100%)" }} />
 
-          <div className="relative max-w-6xl mx-auto px-6 py-20 grid lg:grid-cols-2 gap-16 items-center w-full">
+          <div className="relative max-w-6xl mx-auto px-6 py-20 grid lg:grid-cols-2 gap-16 items-start w-full">
             <div>
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
                 <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold mb-8"
