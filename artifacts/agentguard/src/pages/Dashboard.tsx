@@ -82,24 +82,24 @@ function StatCard({ label, value, sub, color, glowColor, icon: Icon, sparkColor,
   const spark = useSparkData(sparkSeed);
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
-      <div className="relative p-5 rounded-2xl overflow-hidden transition-all hover:scale-[1.01]"
+      <div className="relative p-4 sm:p-5 rounded-2xl overflow-hidden transition-all hover:scale-[1.01]"
         style={{
           background: "hsl(240 18% 8%)",
           border: `1px solid ${color}`,
           boxShadow: `inset 0 0 0 1px ${color}, 0 0 20px ${glowColor}`,
         }}>
-        <div className="flex items-start justify-between mb-3">
-          <div className="h-9 w-9 rounded-xl flex items-center justify-center"
+        <div className="flex items-start justify-between mb-3 gap-2">
+          <div className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0"
             style={{ background: glowColor, border: `1px solid ${color}` }}>
             <Icon className="h-4 w-4" style={{ color: sparkColor }} />
           </div>
           <Sparkline data={spark} color={sparkColor} />
         </div>
-        <div className="font-display text-3xl font-bold tabular-nums text-white">
+        <div className="font-display text-2xl sm:text-3xl font-bold tabular-nums text-white">
           {typeof value === "number" ? value.toLocaleString() : value}
         </div>
-        <div className="text-sm mt-1" style={{ color: "hsl(215 16% 55%)" }}>{label}</div>
-        {sub && <div className="text-xs mt-0.5" style={{ color: "hsl(215 16% 38%)" }}>{sub}</div>}
+        <div className="text-sm mt-1 truncate" style={{ color: "hsl(215 16% 55%)" }}>{label}</div>
+        {sub && <div className="text-xs mt-0.5 truncate" style={{ color: "hsl(215 16% 38%)" }}>{sub}</div>}
       </div>
     </motion.div>
   );
@@ -418,14 +418,14 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="font-display text-xl font-bold tracking-tight text-white">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl font-bold tracking-tight text-white truncate">
             {me?.workspace?.appName ? me.workspace.appName : "Command Center"}
           </h1>
-          <p className="text-sm mt-0.5" style={{ color: "hsl(215 16% 45%)" }}>{me?.user?.email}</p>
+          <p className="text-sm mt-0.5 truncate" style={{ color: "hsl(215 16% 45%)" }}>{me?.user?.email}</p>
         </div>
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold"
+        <div className="self-start flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold flex-shrink-0"
           style={{ background: "hsl(142 71% 45% / 0.08)", border: "1px solid hsl(142 71% 45% / 0.2)", color: "hsl(142 71% 60%)" }}>
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
           Monitoring Active
@@ -439,12 +439,12 @@ export default function Dashboard() {
       ) : (
         <>
           {/* Primary stats — Requests, Allowed, Blocked, Review, Injections */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {STAT_CARDS.map((card) => <StatCard key={card.label} {...card} />)}
           </div>
 
           {/* Secondary metrics + rate limit usage */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
             {SECONDARY_CARDS.map((card) => <StatCard key={card.label} {...card} />)}
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
