@@ -288,10 +288,15 @@
     box-shadow: 0 0 20px hsl(0 84% 60% / 0.3);
   }
 
+  /* Replit blue — paired with orange */
+  .glow-blue {
+    box-shadow: 0 0 24px hsl(214 85% 58% / 0.35), 0 0 60px hsl(214 85% 58% / 0.12);
+  }
+
   /* Sky-sampled background variables for use in inline styles */
   /* horizon-fire: hsl(22, 88%, 52%)  ≈ #F0641B */
   /* coral-pink:   hsl(345, 55%, 68%) ≈ #E07A96 */
-  /* sky-blue:     hsl(202, 30%, 55%) ≈ #5E9BB5 */
+  /* replit-blue:  hsl(214, 85%, 58%) ≈ #3B91F0 */
 
   /* Scanline animation */
   @keyframes scan {

@@ -110,9 +110,9 @@ export default function Home() {
           {/* Layer 2: coral-pink cloud wisps — mid, slightly right */}
           <div className="absolute bottom-[18%] left-[55%] -translate-x-1/2 w-[600px] h-[280px] rounded-full blur-[100px] pointer-events-none"
             style={{ background: "radial-gradient(ellipse, hsl(345 55% 68% / 0.14) 0%, transparent 70%)" }} />
-          {/* Layer 3: steel blue-grey upper sky — subtle, top */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] rounded-full blur-[120px] pointer-events-none"
-            style={{ background: "radial-gradient(ellipse, hsl(202 30% 55% / 0.07) 0%, transparent 70%)" }} />
+          {/* Layer 3: Replit blue — upper sky, cool counterpoint to orange horizon */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[340px] rounded-full blur-[130px] pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, hsl(214 85% 58% / 0.09) 0%, transparent 70%)" }} />
 
           <div className="relative max-w-6xl mx-auto px-6 py-24 grid lg:grid-cols-2 gap-16 items-center w-full">
             {/* Left: copy */}
@@ -208,7 +208,7 @@ export default function Home() {
                     >
                       <span className={`text-xs font-bold font-mono w-14 flex-shrink-0 ${
                         entry.decision === "BLOCK" ? "text-red-400" :
-                        entry.decision === "ALLOW" ? "text-emerald-400" : "text-yellow-400"
+                        entry.decision === "ALLOW" ? "text-blue-400" : "text-orange-400"
                       }`}>{entry.decision}</span>
                       <span className="text-xs text-slate-300 font-mono flex-1">{entry.action}</span>
                       <span className="text-xs text-muted-foreground hidden sm:block">{entry.reason}</span>

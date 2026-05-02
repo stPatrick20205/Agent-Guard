@@ -6,13 +6,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 
 function decisionBadge(decision: ActionLog["decision"]) {
-  if (decision === "allow") return <span className="px-2 py-0.5 rounded text-xs font-bold bg-emerald-500/15 text-emerald-400 font-mono">ALLOW</span>;
+  if (decision === "allow") return <span className="px-2 py-0.5 rounded text-xs font-bold font-mono" style={{ background: "hsl(214 85% 58% / 0.15)", color: "hsl(214 85% 65%)" }}>ALLOW</span>;
   if (decision === "block") return <span className="px-2 py-0.5 rounded text-xs font-bold bg-red-500/15 text-red-400 font-mono">BLOCK</span>;
-  return <span className="px-2 py-0.5 rounded text-xs font-bold bg-yellow-500/15 text-yellow-400 font-mono">REVIEW</span>;
+  return <span className="px-2 py-0.5 rounded text-xs font-bold bg-orange-500/15 text-orange-400 font-mono">REVIEW</span>;
 }
 
 function riskDot(risk: ActionLog["riskLevel"]) {
-  const colors: Record<string, string> = { low: "bg-emerald-400", medium: "bg-blue-400", high: "bg-orange-400", critical: "bg-red-400" };
+  const colors: Record<string, string> = { low: "bg-[hsl(214,85%,60%)]", medium: "bg-orange-400", high: "bg-orange-500", critical: "bg-red-400" };
   return <span className={`inline-block h-2 w-2 rounded-full ${colors[risk] ?? "bg-muted"}`} />;
 }
 
@@ -108,17 +108,18 @@ function FirewallDemo() {
             <motion.div key={result.decision} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
               className={`p-4 rounded-xl border font-mono text-sm ${
                 result.decision === "block" ? "border-red-500/20 bg-red-500/8" :
-                result.decision === "allow" ? "border-emerald-500/20 bg-emerald-500/8" :
-                "border-yellow-500/20 bg-yellow-500/8"
+                result.decision === "allow" ? "border-[hsl(214,85%,58%)]/20 bg-[hsl(214,85%,58%)]/8" :
+                "border-orange-500/20 bg-orange-500/8"
               }`}>
               <div className="flex items-center gap-2 mb-2">
                 {result.decision === "block" ? <Ban className="h-4 w-4 text-red-400" /> :
-                 result.decision === "allow" ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> :
-                 <Eye className="h-4 w-4 text-yellow-400" />}
-                <span className={`font-black uppercase text-sm ${
-                  result.decision === "block" ? "text-red-400" :
-                  result.decision === "allow" ? "text-emerald-400" : "text-yellow-400"
-                }`}>{result.decision}</span>
+                 result.decision === "allow" ? <CheckCircle2 className="h-4 w-4" style={{ color: "hsl(214,85%,65%)" }} /> :
+                 <Eye className="h-4 w-4 text-orange-400" />}
+                <span className={`font-black uppercase text-sm`} style={
+                  result.decision === "block" ? { color: "rgb(248,113,113)" } :
+                  result.decision === "allow" ? { color: "hsl(214,85%,65%)" } :
+                  { color: "rgb(251,146,60)" }
+                }>{result.decision}</span>
                 <span className="text-xs text-muted-foreground ml-auto">
                   risk: {result.riskLevel}
                   {result.promptInjectionDetected && " · injection detected"}
@@ -139,7 +140,7 @@ export default function Dashboard() {
 
   const STAT_CARDS = stats ? [
     { label: "Total Actions", value: stats.total, icon: Activity, color: "border-white/10 text-white", glow: "", delay: 0 },
-    { label: "Allowed", value: stats.allowed, sub: "passed all checks", icon: CheckCircle2, color: "border-emerald-500/30 text-emerald-400", glow: "hover:shadow-emerald-500/10", delay: 0.05 },
+    { label: "Allowed", value: stats.allowed, sub: "passed all checks", icon: CheckCircle2, color: "border-blue-500/30 text-blue-400", glow: "hover:shadow-blue-500/10", delay: 0.05 },
     { label: "Blocked", value: stats.blocked, sub: "threats stopped", icon: Ban, color: "border-red-500/30 text-red-400", glow: "hover:shadow-red-500/10", delay: 0.1 },
     { label: "Injections", value: stats.promptInjectionWarnings, sub: "prompt attacks", icon: AlertTriangle, color: "border-primary/30 text-primary", glow: "hover:shadow-primary/10", delay: 0.15 },
   ] : [];
