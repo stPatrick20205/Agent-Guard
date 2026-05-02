@@ -65,7 +65,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         {/* Logo */}
         <div className="px-4 py-5 border-b border-gray-100">
           <Link href="/dashboard" className="flex items-center gap-2.5">
-            <img src="/logos/agentguard-logo-original.png" alt="AgentGuard" className="h-8 w-8 rounded-lg object-cover" />
+            <img src="/logos/agentguard-logo-icon.png" alt="AgentGuard" className="h-8 w-8 rounded-lg object-cover" />
             <span className="font-bold text-base tracking-tight text-gray-900">AgentGuard</span>
           </Link>
         </div>
