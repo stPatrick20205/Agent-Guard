@@ -1,4 +1,5 @@
 import type { Logger } from "pino";
+import nodemailer, { type Transporter } from "nodemailer";
 
 type EmailAlertParams = {
   to: string;
@@ -28,11 +29,32 @@ export function buildLogDeepLink(logId: number | null): string | null {
   return `${base}/logs?logId=${logId}`;
 }
 
+let cachedTransporter: Transporter | null = null;
+let cachedTransporterKey: string | null = null;
+
+function getTransporter(user: string, pass: string): Transporter {
+  const key = `${user}:${pass.length}`;
+  if (cachedTransporter && cachedTransporterKey === key) {
+    return cachedTransporter;
+  }
+  cachedTransporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: { user, pass },
+  });
+  cachedTransporterKey = key;
+  return cachedTransporter;
+}
+
 export async function sendDecisionAlert(params: EmailAlertParams): Promise<void> {
   const { to, workspaceName, appName, decision, riskLevel, action, reason, promptInjectionDetected, logId, logDeepLink, logger } = params;
 
-  const apiKey = process.env["RESEND_API_KEY"];
-  const fromAddress = process.env["RESEND_FROM_EMAIL"] ?? "AgentGuard Alerts <alerts@agentguard.dev>";
+  const gmailUser = process.env["GMAIL_USER"];
+  const gmailAppPassword = process.env["GMAIL_APP_PASSWORD"];
+  const fromAddress = process.env["GMAIL_FROM_NAME"]
+    ? `${process.env["GMAIL_FROM_NAME"]} <${gmailUser}>`
+    : gmailUser
+      ? `AgentGuard Alerts <${gmailUser}>`
+      : null;
 
   const subject = decision === "block"
     ? `[AgentGuard] BLOCKED: ${action} (${riskLevel})`
@@ -70,35 +92,23 @@ export async function sendDecisionAlert(params: EmailAlertParams): Promise<void>
     (logId != null ? `Log ID: #${logId}\n` : "") +
     (logDeepLink ? `\nView this log: ${logDeepLink}\n` : "");
 
-  if (!apiKey) {
-    logger.info({ to, subject, decision, riskLevel, action }, "[email] RESEND_API_KEY not set; would-send alert logged only");
+  if (!gmailUser || !gmailAppPassword || !fromAddress) {
+    logger.info({ to, subject, decision, riskLevel, action }, "[email] GMAIL_USER / GMAIL_APP_PASSWORD not set; would-send alert logged only");
     return;
   }
 
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: fromAddress,
-        to: [to],
-        subject,
-        html,
-        text,
-      }),
+    const transporter = getTransporter(gmailUser, gmailAppPassword);
+    const info = await transporter.sendMail({
+      from: fromAddress,
+      to,
+      subject,
+      html,
+      text,
     });
 
-    if (!res.ok) {
-      const body = await res.text();
-      logger.warn({ status: res.status, body, to }, "[email] Resend API returned error");
-      return;
-    }
-
-    logger.info({ to, decision, action }, "[email] Decision alert sent");
+    logger.info({ to, decision, action, messageId: info.messageId }, "[email] Decision alert sent via Gmail SMTP");
   } catch (err) {
-    logger.error({ err, to }, "[email] Failed to send alert");
+    logger.error({ err, to }, "[email] Failed to send alert via Gmail SMTP");
   }
 }

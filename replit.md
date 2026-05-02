@@ -153,8 +153,9 @@ After OpenAPI changes: `pnpm --filter @workspace/api-spec run codegen`
 - `SESSION_SECRET` — Express session secret (defaults to dev value)
 - `PORT` — Port for each service (auto-assigned)
 - `BASE_PATH` — URL prefix for each service (auto-assigned)
-- `RESEND_API_KEY` — optional; enables outbound email alerts for blocked/review actions
-- `RESEND_FROM_EMAIL` — optional sender address for Resend (default `alerts@agentguard.app`)
+- `GMAIL_USER` — Gmail address used to send outbound email alerts (e.g. `you@gmail.com`). Required for real email delivery.
+- `GMAIL_APP_PASSWORD` — Google App Password (16 chars, generated at https://myaccount.google.com/apppasswords with 2FA enabled). Required for real email delivery.
+- `GMAIL_FROM_NAME` — optional display name for the From header (defaults to `AgentGuard Alerts`)
 - OpenAI access provided via the Replit OpenAI integration (no key needed in env)
 
 ## AI + alert features (task #4)
@@ -164,7 +165,7 @@ After OpenAPI changes: `pnpm --filter @workspace/api-spec run codegen`
 - `POST /api/ai/ask` answers free-form questions about recent logs.
 - `GET /api/ai/summary` produces a 24h dashboard briefing.
 - Public certificate verification: `GET /api/certificates/public/:uid` and frontend route `/verify/:uid` (outside `AuthenticatedRoutes`).
-- Email alerts sent from `firewall.ts` when a workspace's `emailAlertsEnabled` flag is true and an action is blocked/review. Failures are logged and never block the firewall response.
+- Email alerts sent from `firewall.ts` when a workspace's `emailAlertsEnabled` flag is true and an action is blocked/review. Delivery uses Gmail SMTP via nodemailer (`artifacts/api-server/src/lib/email.ts`), authenticated with `GMAIL_USER` + `GMAIL_APP_PASSWORD`. The current verified sender is `gatis.cinovskis@gmail.com` (the configured `GMAIL_USER`); change `GMAIL_USER` to use a different sender. Failures are logged and never block the firewall response.
 
 ## Session table
 
