@@ -1,11 +1,16 @@
 import { Router, type IRouter } from "express";
-import { db, pool, apiKeysTable, actionLogsTable, rulesTable, workspacesTable, rateLimitBucketsTable } from "@workspace/db";
+import { db, pool, apiKeysTable, actionLogsTable, rulesTable, workspacesTable, usersTable, rateLimitBucketsTable } from "@workspace/db";
 import { FirewallExecuteBody } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { runFirewall } from "../lib/firewall";
 import { requireAuth } from "../middlewares/requireAuth";
+import { sendDecisionAlert, buildLogDeepLink } from "../lib/email";
+import { ensureCertificate } from "../lib/certificates";
+import { logger } from "../lib/logger";
 import "../lib/sessionTypes";
+
+void rateLimitBucketsTable;
 
 const router: IRouter = Router();
 
@@ -96,6 +101,7 @@ router.post("/firewall/execute", async (req, res): Promise<void> => {
   if (activeRules.rateLimitActions) {
     const rateLimited = await checkRateLimit(workspaceId);
     if (rateLimited) {
+      const rateLimitReason = "Rate limit exceeded: 20 actions per minute per workspace";
       const [log] = await db.insert(actionLogsTable).values({
         workspaceId,
         apiKeyId: matchedKey.id,
@@ -106,14 +112,33 @@ router.post("/firewall/execute", async (req, res): Promise<void> => {
         payloadJson: payload,
         riskLevel: "high",
         decision: "block",
-        reason: "Rate limit exceeded: 20 actions per minute per workspace",
+        reason: rateLimitReason,
         promptInjectionDetected: false,
       }).returning();
+
+      if (workspace?.emailAlertsEnabled) {
+        const [user] = await db.select().from(usersTable).where(eq(usersTable.id, workspace.userId));
+        if (user?.email) {
+          void sendDecisionAlert({
+            to: user.email,
+            workspaceName: workspace.name,
+            appName: workspace.appName,
+            decision: "block",
+            riskLevel: "high",
+            action,
+            reason: rateLimitReason,
+            promptInjectionDetected: false,
+            logId: log?.id ?? null,
+            logDeepLink: buildLogDeepLink(log?.id ?? null),
+            logger,
+          });
+        }
+      }
 
       res.status(429).json({
         decision: "block",
         riskLevel: "high",
-        reason: "Rate limit exceeded: 20 actions per minute per workspace",
+        reason: rateLimitReason,
         logId: log?.id ?? null,
         promptInjectionDetected: false,
       });
@@ -152,6 +177,31 @@ router.post("/firewall/execute", async (req, res): Promise<void> => {
     reason: result.reason,
     promptInjectionDetected: result.promptInjectionDetected,
   }).returning();
+
+  if (result.decision === "allow") {
+    void ensureCertificate(workspaceId, "allow", logger).catch((err) => {
+      logger.warn({ err, workspaceId }, "[firewall] ensureCertificate failed");
+    });
+  }
+
+  if ((result.decision === "block" || result.decision === "review") && workspace?.emailAlertsEnabled) {
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, workspace.userId));
+    if (user?.email) {
+      void sendDecisionAlert({
+        to: user.email,
+        workspaceName: workspace.name,
+        appName: workspace.appName,
+        decision: result.decision,
+        riskLevel: result.riskLevel,
+        action,
+        reason: result.reason,
+        promptInjectionDetected: result.promptInjectionDetected,
+        logId: log?.id ?? null,
+        logDeepLink: buildLogDeepLink(log?.id ?? null),
+        logger,
+      });
+    }
+  }
 
   res.json({
     decision: result.decision,
@@ -225,6 +275,12 @@ router.post("/firewall/demo", requireAuth, async (req, res): Promise<void> => {
     reason: result.reason,
     promptInjectionDetected: result.promptInjectionDetected,
   }).returning();
+
+  if (result.decision === "allow") {
+    void ensureCertificate(workspaceId, "allow", logger).catch((err) => {
+      logger.warn({ err, workspaceId }, "[firewall demo] ensureCertificate failed");
+    });
+  }
 
   res.json({
     decision: result.decision,

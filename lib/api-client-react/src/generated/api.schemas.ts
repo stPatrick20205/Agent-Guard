@@ -131,6 +131,10 @@ export interface ActionLog {
   decision: ActionLogDecision;
   reason: string;
   promptInjectionDetected: boolean;
+  /** @nullable */
+  aiRiskExplanation: string | null;
+  /** @nullable */
+  aiSuggestedFix: string | null;
   createdAt: string;
 }
 
@@ -189,6 +193,27 @@ export interface WorkspaceSettings {
   email: string;
   emailAlertsEnabled: boolean;
   failOpenOnError: boolean;
+}
+
+export interface LogExplanation {
+  logId: number;
+  riskExplanation: string;
+  suggestedFix: string;
+  cached: boolean;
+}
+
+export interface AskAiRequest {
+  /** @minLength 1 */
+  question: string;
+}
+
+export interface AiAnswer {
+  answer: string;
+}
+
+export interface AiSummary {
+  summary: string;
+  windowHours: number;
 }
 
 export interface WorkspaceSettingsUpdate {

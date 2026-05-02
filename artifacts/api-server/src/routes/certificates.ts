@@ -1,8 +1,7 @@
 import { Router, type IRouter } from "express";
-import { db, certificatesTable, workspacesTable, actionLogsTable } from "@workspace/db";
-import { eq, count } from "drizzle-orm";
+import { db, certificatesTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
-import { nanoid } from "nanoid";
 import "../lib/sessionTypes";
 
 const router: IRouter = Router();
@@ -26,22 +25,10 @@ router.get("/certificates/me", requireAuth, async (req, res): Promise<void> => {
     .where(eq(certificatesTable.workspaceId, workspaceId));
 
   if (!cert) {
-    const [workspace] = await db.select().from(workspacesTable).where(eq(workspacesTable.id, workspaceId));
-    const [{ total }] = await db.select({ total: count() }).from(actionLogsTable).where(eq(actionLogsTable.workspaceId, workspaceId));
-
-    if (Number(total) >= 1 && workspace) {
-      const appName = workspace.appName ?? workspace.name;
-      const [issued] = await db.insert(certificatesTable).values({
-        workspaceId,
-        uid: nanoid(16),
-        appName,
-      }).returning();
-
-      res.json(formatCertificate(issued));
-      return;
-    }
-
-    res.status(404).json({ error: "Certificate not yet issued — run at least one action through the firewall" });
+    res.status(404).json({
+      error:
+        "Certificate not yet issued — protect at least one allowed action through the firewall to earn yours",
+    });
     return;
   }
 

@@ -12,6 +12,7 @@ import Rules from "@/pages/Rules";
 import ApiKeys from "@/pages/ApiKeys";
 import Sdk from "@/pages/Sdk";
 import Certificates from "@/pages/Certificates";
+import VerifyCertificate from "@/pages/VerifyCertificate";
 import Settings from "@/pages/Settings";
 import { AppLayout } from "@/components/layout/AppLayout";
 
@@ -47,6 +48,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/login" component={Login} />
       <Route path="/signup" component={Signup} />
+      <Route path="/verify/:uid" component={VerifyCertificate} />
       <Route path="/:rest*">
         <AuthenticatedRoutes />
       </Route>

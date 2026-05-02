@@ -21,5 +21,9 @@ export interface ActionLog {
   decision: ActionLogDecision;
   reason: string;
   promptInjectionDetected: boolean;
+  /** @nullable */
+  aiRiskExplanation: string | null;
+  /** @nullable */
+  aiSuggestedFix: string | null;
   createdAt: Date;
 }

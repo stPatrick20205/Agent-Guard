@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Search, Loader2, Shield, Filter, X } from "lucide-react";
 import {
   useGetLogs,
+  useGetLogById,
   type ActionLog,
   type GetLogsDecision,
   type GetLogsRiskLevel,
@@ -17,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -26,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { LogDetailPanel } from "@/components/LogDetailPanel";
 
 function decisionBadge(decision: ActionLog["decision"]) {
   if (decision === "allow")
@@ -60,6 +62,7 @@ export default function Logs() {
   const [riskLevel, setRiskLevel] = useState<string>("all");
   const [action, setAction] = useState("");
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<ActionLog | null>(null);
 
   const { data, isLoading } = useGetLogs({
     decision: decision !== "all" ? (decision as GetLogsDecision) : undefined,
@@ -68,6 +71,38 @@ export default function Logs() {
     page,
     limit: 20,
   });
+
+  // Read ?logId=N once for deep-link handling
+  const [deepLinkId] = useState<number | null>(() => {
+    if (typeof window === "undefined") return null;
+    const raw = new URLSearchParams(window.location.search).get("logId");
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  });
+
+  // If we have a deep link AND it's not in the current page, fetch it directly.
+  // This guarantees email deep links resolve regardless of pagination/filters.
+  const inPage = deepLinkId != null && data?.logs?.some((l) => l.id === deepLinkId);
+  const deepLinkEnabled =
+    deepLinkId != null && data != null && !inPage && selected?.id !== deepLinkId;
+  const { data: deepLinkLog } = useGetLogById(deepLinkId ?? 0, {
+    query: {
+      enabled: deepLinkEnabled,
+      queryKey: [`/api/logs/${deepLinkId ?? 0}`] as const,
+    },
+  });
+
+  // Auto-open the detail sheet when the wanted log is available
+  useEffect(() => {
+    if (deepLinkId == null) return;
+    if (selected?.id === deepLinkId) return;
+    const fromPage = data?.logs?.find((l) => l.id === deepLinkId);
+    if (fromPage) {
+      setSelected(fromPage);
+    } else if (deepLinkLog && deepLinkLog.id === deepLinkId) {
+      setSelected(deepLinkLog);
+    }
+  }, [deepLinkId, data?.logs, deepLinkLog, selected?.id]);
 
   const hasFilters = decision !== "all" || riskLevel !== "all" || action;
 
@@ -83,7 +118,7 @@ export default function Logs() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Action Logs</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Full audit trail of every firewall decision
+          Full audit trail of every firewall decision · click any row for AI analysis
         </p>
       </div>
 
@@ -182,13 +217,15 @@ export default function Logs() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: i * 0.02 }}
-                      className={`border-border/50 ${
+                      className={`border-border/50 cursor-pointer ${
                         log.decision === "block"
                           ? "bg-red-500/5 hover:bg-red-500/10"
                           : log.decision === "review"
                           ? "bg-yellow-500/5 hover:bg-yellow-500/10"
                           : "hover:bg-muted/30"
                       } transition-colors`}
+                      onClick={() => setSelected(log)}
+                      data-testid={`log-row-${log.id}`}
                     >
                       <TableCell className="pl-6 py-3">{decisionBadge(log.decision)}</TableCell>
                       <TableCell className="py-3">
@@ -234,6 +271,8 @@ export default function Logs() {
           )}
         </CardContent>
       </Card>
+
+      <LogDetailPanel log={selected} open={selected !== null} onClose={() => setSelected(null)} />
     </div>
   );
 }

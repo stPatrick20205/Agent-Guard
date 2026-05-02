@@ -15,6 +15,8 @@ export const actionLogsTable = pgTable("action_logs", {
   decision: text("decision").notNull(),
   reason: text("reason").notNull(),
   promptInjectionDetected: boolean("prompt_injection_detected").notNull().default(false),
+  aiRiskExplanation: text("ai_risk_explanation"),
+  aiSuggestedFix: text("ai_suggested_fix"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

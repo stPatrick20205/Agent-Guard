@@ -7,6 +7,11 @@ import {
 import { useGetStats, useGetMe, type ActionLog } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
+import { AiSummaryCard } from "@/components/dashboard/AiSummaryCard";
+import { ActivityTimeline } from "@/components/dashboard/ActivityTimeline";
+import { AskAgentGuard } from "@/components/dashboard/AskAgentGuard";
+import { CertificateCard } from "@/components/dashboard/CertificateCard";
+import { LogDetailPanel } from "@/components/LogDetailPanel";
 
 function DecisionBadge({ decision }: { decision: ActionLog["decision"] }) {
   if (decision === "allow")
@@ -315,6 +320,7 @@ function ActionLogTable({ logs }: { logs: ActionLog[] }) {
 export default function Dashboard() {
   const { data: me } = useGetMe();
   const { data: stats, isLoading } = useGetStats();
+  const [selectedLog, setSelectedLog] = useState<ActionLog | null>(null);
 
   const STAT_CARDS = stats ? [
     {
@@ -484,11 +490,17 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Main grid */}
+          {/* Certificate status */}
+          <CertificateCard />
+
+          {/* AI Briefing */}
+          <AiSummaryCard />
+
+          {/* Main grid: demo on left, timeline on right */}
           <div className="grid lg:grid-cols-2 gap-5">
             <FirewallDemo />
 
-            {/* Live action log table */}
+            {/* Activity timeline */}
             <div className="rounded-2xl overflow-hidden"
               style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 14%)" }}>
               <div className="px-5 py-4 flex items-center justify-between"
@@ -499,8 +511,8 @@ export default function Dashboard() {
                     <Activity className="h-4 w-4" style={{ color: "hsl(257 55% 70%)" }} />
                   </div>
                   <div>
-                    <div className="font-semibold text-sm text-white">Live Action Log</div>
-                    <div className="text-xs" style={{ color: "hsl(215 16% 45%)" }}>Colour-coded by decision</div>
+                    <div className="font-semibold text-sm text-white">Activity Timeline</div>
+                    <div className="text-xs" style={{ color: "hsl(215 16% 45%)" }}>Most recent firewall decisions</div>
                   </div>
                 </div>
                 <Link href="/logs">
@@ -510,11 +522,34 @@ export default function Dashboard() {
                 </Link>
               </div>
 
-              <ActionLogTable logs={stats?.recentActivity ?? []} />
+              <ActivityTimeline logs={stats?.recentActivity ?? []} onSelect={setSelectedLog} />
             </div>
+          </div>
+
+          {/* Compact log table for power users */}
+          <div className="rounded-2xl overflow-hidden"
+            style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 14%)" }}>
+            <div className="px-5 py-4 flex items-center justify-between"
+              style={{ borderBottom: "1px solid hsl(240 15% 12%)" }}>
+              <div className="font-semibold text-sm text-white">Recent Logs · Table View</div>
+              <Link href="/logs">
+                <button className="text-xs flex items-center gap-1 hover:underline" style={{ color: "hsl(28 91% 60%)" }}>
+                  Full audit trail <ChevronRight className="h-3 w-3" />
+                </button>
+              </Link>
+            </div>
+            <ActionLogTable logs={stats?.recentActivity ?? []} />
           </div>
         </>
       )}
+
+      <AskAgentGuard />
+
+      <LogDetailPanel
+        log={selectedLog}
+        open={selectedLog !== null}
+        onClose={() => setSelectedLog(null)}
+      />
     </div>
   );
 }

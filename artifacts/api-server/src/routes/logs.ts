@@ -7,6 +7,23 @@ import "../lib/sessionTypes";
 
 const router: IRouter = Router();
 
+function serialiseLog(l: typeof actionLogsTable.$inferSelect) {
+  return {
+    id: l.id,
+    appName: l.appName,
+    agentId: l.agentId,
+    appUserId: l.appUserId,
+    action: l.action,
+    riskLevel: l.riskLevel,
+    decision: l.decision,
+    reason: l.reason,
+    promptInjectionDetected: l.promptInjectionDetected,
+    aiRiskExplanation: l.aiRiskExplanation,
+    aiSuggestedFix: l.aiSuggestedFix,
+    createdAt: l.createdAt,
+  };
+}
+
 router.get("/logs", requireAuth, async (req, res): Promise<void> => {
   const parsed = GetLogsQueryParams.safeParse(req.query);
   if (!parsed.success) {
@@ -40,22 +57,33 @@ router.get("/logs", requireAuth, async (req, res): Promise<void> => {
     .offset(offset);
 
   res.json({
-    logs: logs.map((l) => ({
-      id: l.id,
-      appName: l.appName,
-      agentId: l.agentId,
-      appUserId: l.appUserId,
-      action: l.action,
-      riskLevel: l.riskLevel,
-      decision: l.decision,
-      reason: l.reason,
-      promptInjectionDetected: l.promptInjectionDetected,
-      createdAt: l.createdAt,
-    })),
+    logs: logs.map(serialiseLog),
     total: Number(total),
     page: page ?? 1,
     limit: pageLimit,
   });
+});
+
+router.get("/logs/:id", requireAuth, async (req, res): Promise<void> => {
+  const workspaceId = req.session.workspaceId!;
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(404).json({ error: "Log not found" });
+    return;
+  }
+
+  const [log] = await db
+    .select()
+    .from(actionLogsTable)
+    .where(and(eq(actionLogsTable.id, id), eq(actionLogsTable.workspaceId, workspaceId)));
+
+  if (!log) {
+    res.status(404).json({ error: "Log not found" });
+    return;
+  }
+
+  res.json(serialiseLog(log));
 });
 
 export default router;

@@ -77,6 +77,8 @@ router.get("/stats", requireAuth, async (req, res): Promise<void> => {
       decision: l.decision,
       reason: l.reason,
       promptInjectionDetected: l.promptInjectionDetected,
+      aiRiskExplanation: l.aiRiskExplanation,
+      aiSuggestedFix: l.aiSuggestedFix,
       createdAt: l.createdAt,
     })),
   });

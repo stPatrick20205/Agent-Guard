@@ -23,6 +23,8 @@ tags:
     description: Dashboard statistics
   - name: certificates
     description: Verification certificates
+  - name: ai
+    description: AI-powered explanations and assistant
 
 paths:
   /healthz:
@@ -229,6 +231,37 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /logs/{id}:
+    get:
+      operationId: getLogById
+      tags: [logs]
+      summary: Get a single action log by id (workspace-scoped)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Action log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionLog"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /rules:
     get:
       operationId: getRules
@@ -283,6 +316,81 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Stats"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /ai/logs/{id}/explain:
+    post:
+      operationId: explainLog
+      tags: [ai]
+      summary: Generate (or fetch cached) AI risk explanation and suggested fix for a log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: AI explanation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogExplanation"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Log not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /ai/ask:
+    post:
+      operationId: askAi
+      tags: [ai]
+      summary: Ask the AgentGuard assistant a question with workspace context
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AskAiRequest"
+      responses:
+        "200":
+          description: AI answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAnswer"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /ai/summary:
+    get:
+      operationId: getAiSummary
+      tags: [ai]
+      summary: Get a short AI-generated activity summary for the dashboard
+      responses:
+        "200":
+          description: AI summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiSummary"
         "401":
           description: Not authenticated
           content:
@@ -535,10 +643,14 @@ components:
           type: string
         promptInjectionDetected:
           type: boolean
+        aiRiskExplanation:
+          type: ["string", "null"]
+        aiSuggestedFix:
+          type: ["string", "null"]
         createdAt:
           type: string
           format: date-time
-      required: [id, appName, agentId, appUserId, action, riskLevel, decision, reason, promptInjectionDetected, createdAt]
+      required: [id, appName, agentId, appUserId, action, riskLevel, decision, reason, promptInjectionDetected, aiRiskExplanation, aiSuggestedFix, createdAt]
 
     LogsResponse:
       type: object
@@ -650,6 +762,43 @@ components:
         failOpenOnError:
           type: boolean
       required: [workspaceName, appName, email, emailAlertsEnabled, failOpenOnError]
+
+    LogExplanation:
+      type: object
+      properties:
+        logId:
+          type: integer
+        riskExplanation:
+          type: string
+        suggestedFix:
+          type: string
+        cached:
+          type: boolean
+      required: [logId, riskExplanation, suggestedFix, cached]
+
+    AskAiRequest:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 1
+      required: [question]
+
+    AiAnswer:
+      type: object
+      properties:
+        answer:
+          type: string
+      required: [answer]
+
+    AiSummary:
+      type: object
+      properties:
+        summary:
+          type: string
+        windowHours:
+          type: integer
+      required: [summary, windowHours]
 
     WorkspaceSettingsUpdate:
       type: object

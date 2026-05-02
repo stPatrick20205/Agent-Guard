@@ -119,3 +119,28 @@ After OpenAPI changes: `pnpm --filter @workspace/api-spec run codegen`
 - `SESSION_SECRET` — Express session secret (defaults to dev value)
 - `PORT` — Port for each service (auto-assigned)
 - `BASE_PATH` — URL prefix for each service (auto-assigned)
+- `RESEND_API_KEY` — optional; enables outbound email alerts for blocked/review actions
+- `RESEND_FROM_EMAIL` — optional sender address for Resend (default `alerts@agentguard.app`)
+- OpenAI access provided via the Replit OpenAI integration (no key needed in env)
+
+## AI + alert features (task #4)
+
+- AI endpoints under `/api/ai/*` use OpenAI `gpt-5.4` via `setupReplitAIIntegrations({providerSlug:"openai"})`. Note: the model only accepts `max_completion_tokens` (not `max_tokens`).
+- `POST /api/ai/logs/:id/explain` generates and caches `aiRiskExplanation` + `aiSuggestedFix` on the log row.
+- `POST /api/ai/ask` answers free-form questions about recent logs.
+- `GET /api/ai/summary` produces a 24h dashboard briefing.
+- Public certificate verification: `GET /api/certificates/public/:uid` and frontend route `/verify/:uid` (outside `AuthenticatedRoutes`).
+- Email alerts sent from `firewall.ts` when a workspace's `emailAlertsEnabled` flag is true and an action is blocked/review. Failures are logged and never block the firewall response.
+
+## Session table
+
+`connect-pg-simple` stores sessions in the `session` table. After `pnpm --filter @workspace/db run push-force` (or any operation that drops it), recreate it manually — the bundled server can't read `table.sql` from disk:
+
+```sql
+CREATE TABLE IF NOT EXISTS "session" (
+  "sid" varchar PRIMARY KEY NOT NULL COLLATE "default",
+  "sess" json NOT NULL,
+  "expire" timestamp(6) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire");
+```

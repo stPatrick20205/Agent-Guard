@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Award, Share2, Shield, Copy, CheckCircle2, Loader2, ExternalLink } from "lucide-react";
+import { Award, Share2, Shield, Copy, CheckCircle2, ExternalLink, Twitter, Linkedin } from "lucide-react";
 import { useState } from "react";
 import { useGetMyCertificate, useGetMe } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -21,8 +21,20 @@ export default function Certificates() {
   const [copied, setCopied] = useState(false);
 
   const publicUrl = cert
-    ? `${window.location.origin}/certificates/public/${cert.uid}`
+    ? `${window.location.origin}${import.meta.env.BASE_URL}verify/${cert.uid}`.replace(/([^:]\/)\/+/g, "$1")
     : null;
+
+  const shareText = cert
+    ? `${cert.appName} is now AgentGuard Certified — protecting its AI agents from prompt injections, data exfiltration, and unauthorised actions.`
+    : "";
+
+  const xUrl = cert && publicUrl
+    ? `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(publicUrl)}`
+    : "#";
+
+  const linkedInUrl = cert && publicUrl
+    ? `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(publicUrl)}`
+    : "#";
 
   const handleCopy = () => {
     if (!publicUrl) return;
@@ -123,6 +135,21 @@ export default function Certificates() {
                 <Button variant="outline" size="icon" asChild>
                   <a href={publicUrl!} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="h-4 w-4" />
+                  </a>
+                </Button>
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <Button variant="outline" size="sm" className="flex-1" asChild>
+                  <a href={xUrl} target="_blank" rel="noopener noreferrer">
+                    <Twitter className="h-4 w-4 mr-2" />
+                    Share on X
+                  </a>
+                </Button>
+                <Button variant="outline" size="sm" className="flex-1" asChild>
+                  <a href={linkedInUrl} target="_blank" rel="noopener noreferrer">
+                    <Linkedin className="h-4 w-4 mr-2" />
+                    Share on LinkedIn
                   </a>
                 </Button>
               </div>

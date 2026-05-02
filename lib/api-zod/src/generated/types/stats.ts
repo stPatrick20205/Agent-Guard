@@ -13,5 +13,7 @@ export interface Stats {
   blocked: number;
   review: number;
   promptInjectionWarnings: number;
+  riskScore: number;
+  avgLatency: number;
   recentActivity: ActionLog[];
 }

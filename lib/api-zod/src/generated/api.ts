@@ -141,12 +141,36 @@ export const GetLogsResponse = zod.object({
       decision: zod.enum(["allow", "block", "review"]),
       reason: zod.string(),
       promptInjectionDetected: zod.boolean(),
+      aiRiskExplanation: zod.string().nullable(),
+      aiSuggestedFix: zod.string().nullable(),
       createdAt: zod.coerce.date(),
     }),
   ),
   total: zod.number(),
   page: zod.number(),
   limit: zod.number(),
+});
+
+/**
+ * @summary Get a single action log by id (workspace-scoped)
+ */
+export const GetLogByIdParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetLogByIdResponse = zod.object({
+  id: zod.number(),
+  appName: zod.string().nullable(),
+  agentId: zod.string().nullable(),
+  appUserId: zod.string().nullable(),
+  action: zod.string(),
+  riskLevel: zod.enum(["low", "medium", "high", "critical"]),
+  decision: zod.enum(["allow", "block", "review"]),
+  reason: zod.string(),
+  promptInjectionDetected: zod.boolean(),
+  aiRiskExplanation: zod.string().nullable(),
+  aiSuggestedFix: zod.string().nullable(),
+  createdAt: zod.coerce.date(),
 });
 
 /**
@@ -198,6 +222,8 @@ export const GetStatsResponse = zod.object({
   blocked: zod.number(),
   review: zod.number(),
   promptInjectionWarnings: zod.number(),
+  riskScore: zod.number(),
+  avgLatency: zod.number(),
   recentActivity: zod.array(
     zod.object({
       id: zod.number(),
@@ -209,9 +235,45 @@ export const GetStatsResponse = zod.object({
       decision: zod.enum(["allow", "block", "review"]),
       reason: zod.string(),
       promptInjectionDetected: zod.boolean(),
+      aiRiskExplanation: zod.string().nullable(),
+      aiSuggestedFix: zod.string().nullable(),
       createdAt: zod.coerce.date(),
     }),
   ),
+});
+
+/**
+ * @summary Generate (or fetch cached) AI risk explanation and suggested fix for a log
+ */
+export const ExplainLogParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ExplainLogResponse = zod.object({
+  logId: zod.number(),
+  riskExplanation: zod.string(),
+  suggestedFix: zod.string(),
+  cached: zod.boolean(),
+});
+
+/**
+ * @summary Ask the AgentGuard assistant a question with workspace context
+ */
+
+export const AskAiBody = zod.object({
+  question: zod.string().min(1),
+});
+
+export const AskAiResponse = zod.object({
+  answer: zod.string(),
+});
+
+/**
+ * @summary Get a short AI-generated activity summary for the dashboard
+ */
+export const GetAiSummaryResponse = zod.object({
+  summary: zod.string(),
+  windowHours: zod.number(),
 });
 
 /**

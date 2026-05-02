@@ -17,8 +17,12 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  ActionLog,
+  AiAnswer,
+  AiSummary,
   ApiKey,
   ApiKeyRegenerated,
+  AskAiRequest,
   AuthCredentials,
   AuthResponse,
   Certificate,
@@ -27,6 +31,7 @@ import type {
   FirewallResult,
   GetLogsParams,
   HealthStatus,
+  LogExplanation,
   LogsResponse,
   Rules,
   RulesUpdate,
@@ -754,6 +759,93 @@ export function useGetLogs<
 }
 
 /**
+ * @summary Get a single action log by id (workspace-scoped)
+ */
+export const getGetLogByIdUrl = (id: number) => {
+  return `/api/logs/${id}`;
+};
+
+export const getLogById = async (
+  id: number,
+  options?: RequestInit,
+): Promise<ActionLog> => {
+  return customFetch<ActionLog>(getGetLogByIdUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetLogByIdQueryKey = (id: number) => {
+  return [`/api/logs/${id}`] as const;
+};
+
+export const getGetLogByIdQueryOptions = <
+  TData = Awaited<ReturnType<typeof getLogById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLogById>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetLogByIdQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getLogById>>> = ({
+    signal,
+  }) => getLogById(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getLogById>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetLogByIdQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getLogById>>
+>;
+export type GetLogByIdQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a single action log by id (workspace-scoped)
+ */
+
+export function useGetLogById<
+  TData = Awaited<ReturnType<typeof getLogById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLogById>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetLogByIdQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary Get security rules for current workspace
  */
 export const getGetRulesUrl = () => {
@@ -961,6 +1053,251 @@ export function useGetStats<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Generate (or fetch cached) AI risk explanation and suggested fix for a log
+ */
+export const getExplainLogUrl = (id: number) => {
+  return `/api/ai/logs/${id}/explain`;
+};
+
+export const explainLog = async (
+  id: number,
+  options?: RequestInit,
+): Promise<LogExplanation> => {
+  return customFetch<LogExplanation>(getExplainLogUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getExplainLogMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof explainLog>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof explainLog>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["explainLog"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof explainLog>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return explainLog(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ExplainLogMutationResult = NonNullable<
+  Awaited<ReturnType<typeof explainLog>>
+>;
+
+export type ExplainLogMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Generate (or fetch cached) AI risk explanation and suggested fix for a log
+ */
+export const useExplainLog = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof explainLog>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof explainLog>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getExplainLogMutationOptions(options));
+};
+
+/**
+ * @summary Ask the AgentGuard assistant a question with workspace context
+ */
+export const getAskAiUrl = () => {
+  return `/api/ai/ask`;
+};
+
+export const askAi = async (
+  askAiRequest: AskAiRequest,
+  options?: RequestInit,
+): Promise<AiAnswer> => {
+  return customFetch<AiAnswer>(getAskAiUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(askAiRequest),
+  });
+};
+
+export const getAskAiMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof askAi>>,
+    TError,
+    { data: BodyType<AskAiRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof askAi>>,
+  TError,
+  { data: BodyType<AskAiRequest> },
+  TContext
+> => {
+  const mutationKey = ["askAi"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof askAi>>,
+    { data: BodyType<AskAiRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return askAi(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AskAiMutationResult = NonNullable<
+  Awaited<ReturnType<typeof askAi>>
+>;
+export type AskAiMutationBody = BodyType<AskAiRequest>;
+export type AskAiMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Ask the AgentGuard assistant a question with workspace context
+ */
+export const useAskAi = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof askAi>>,
+    TError,
+    { data: BodyType<AskAiRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof askAi>>,
+  TError,
+  { data: BodyType<AskAiRequest> },
+  TContext
+> => {
+  return useMutation(getAskAiMutationOptions(options));
+};
+
+/**
+ * @summary Get a short AI-generated activity summary for the dashboard
+ */
+export const getGetAiSummaryUrl = () => {
+  return `/api/ai/summary`;
+};
+
+export const getAiSummary = async (
+  options?: RequestInit,
+): Promise<AiSummary> => {
+  return customFetch<AiSummary>(getGetAiSummaryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAiSummaryQueryKey = () => {
+  return [`/api/ai/summary`] as const;
+};
+
+export const getGetAiSummaryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAiSummary>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAiSummary>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAiSummaryQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiSummary>>> = ({
+    signal,
+  }) => getAiSummary({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAiSummary>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAiSummaryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAiSummary>>
+>;
+export type GetAiSummaryQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a short AI-generated activity summary for the dashboard
+ */
+
+export function useGetAiSummary<
+  TData = Awaited<ReturnType<typeof getAiSummary>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAiSummary>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAiSummaryQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
