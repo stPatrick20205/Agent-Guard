@@ -394,6 +394,7 @@ const LOG_ENTRIES = [
 function LiveProtectionLog() {
   const [visible, setVisible] = useState(1);
   const [cycleKey, setCycleKey] = useState(0);
+  const [now, setNow] = useState(() => new Date());
   const reduce = useReducedMotion();
 
   useEffect(() => {
@@ -418,6 +419,11 @@ function LiveProtectionLog() {
     return () => clearTimeout(tid);
   }, [cycleKey, reduce]);
 
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
   return (
     <div className="rounded-xl overflow-hidden"
       style={{ background: "hsl(240 25% 4%)", border: "1px solid hsl(240 15% 12%)", boxShadow: "0 0 24px hsl(240 20% 4% / 0.6)" }}>
@@ -427,8 +433,8 @@ function LiveProtectionLog() {
         <span className="text-xs font-mono font-semibold tracking-wider" style={{ color: "hsl(142 71% 55%)" }}>
           LIVE PROTECTION LOG
         </span>
-        <span className="ml-auto text-xs font-mono" style={{ color: "hsl(215 16% 30%)" }}>
-          {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+        <span className="ml-auto text-xs font-mono tabular-nums" style={{ color: "hsl(215 16% 30%)" }}>
+          {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
         </span>
       </div>
       <div className="px-4 py-3 space-y-1.5" key={cycleKey}>
