@@ -59,3 +59,33 @@ id = "72j6ykqhb8k1qfX0ocnjA"
 uri = "file://attached_assets/generated_images/agentguard-logo.png"
 type = "image"
 title = "AgentGuard Logo — Guardian Angel"
+
+[[outputs]]
+id = "qbJG2a2ECsuISZjf3k6bB"
+uri = "file://artifacts/agentguard/public/logos/agentguard-lockup.svg"
+type = "image"
+title = "AgentGuard lockup SVG (light background)"
+
+[[outputs]]
+id = "M1Qo7_NOL0ljku-6NP9HY"
+uri = "file://artifacts/agentguard/public/logos/agentguard-lockup-white.svg"
+type = "image"
+title = "AgentGuard lockup SVG (dark background)"
+
+[[outputs]]
+id = "ozBIHtDhlJ7mWOrx314Dy"
+uri = "file://exports/agentguard-lockup-preview.png"
+type = "image"
+title = "AgentGuard lockup preview (light + dark)"
+
+[[outputs]]
+id = "jEy-aHRuYr_Rm0OFktZNs"
+uri = "file://artifacts/agentguard/public/logos/agentguard-lockup.png"
+type = "image"
+title = "AgentGuard lockup — light background (PNG)"
+
+[[outputs]]
+id = "qIKaaPUAnDRSwUvIK0adD"
+uri = "file://artifacts/agentguard/public/logos/agentguard-lockup-white.png"
+type = "image"
+title = "AgentGuard lockup — dark background (PNG)"
