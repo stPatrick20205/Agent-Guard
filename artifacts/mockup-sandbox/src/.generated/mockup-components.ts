@@ -9,6 +9,8 @@ export const modules: ModuleMap = {
   "./components/mockups/dashboard-vibes/LightOps.tsx": () => import("../components/mockups/dashboard-vibes/LightOps.tsx"),
   "./components/mockups/dashboard-vibes/Terminal.tsx": () => import("../components/mockups/dashboard-vibes/Terminal.tsx"),
   "./components/mockups/landing/LandingPage.tsx": () => import("../components/mockups/landing/LandingPage.tsx"),
+  "./components/mockups/landing-vibes/Apple.tsx": () => import("../components/mockups/landing-vibes/Apple.tsx"),
   "./components/mockups/landing-vibes/ClaudeCode.tsx": () => import("../components/mockups/landing-vibes/ClaudeCode.tsx"),
+  "./components/mockups/landing-vibes/Fusion.tsx": () => import("../components/mockups/landing-vibes/Fusion.tsx"),
   "./components/mockups/landing-vibes/IdeaBrowser.tsx": () => import("../components/mockups/landing-vibes/IdeaBrowser.tsx")
 };
