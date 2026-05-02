@@ -9,7 +9,7 @@
     "dev": "tsx watch index.ts"
   },
   "dependencies": {
-    "@agentguard/node": "workspace:*",
+    "@agentguardorg/node": "workspace:*",
     "express": "^4.21.2"
   },
   "devDependencies": {

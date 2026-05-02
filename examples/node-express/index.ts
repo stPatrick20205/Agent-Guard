@@ -3,7 +3,7 @@ import {
   AgentGuard,
   AgentGuardAuthError,
   AgentGuardNetworkError,
-} from "@agentguard/node";
+} from "@agentguardorg/node";
 
 const API_KEY = process.env.AGENTGUARD_KEY ?? "";
 if (!API_KEY) {

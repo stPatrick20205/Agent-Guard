@@ -1,15 +1,15 @@
-# @agentguard/node
+# @agentguardorg/node
 
 Official Node.js / TypeScript SDK for [AgentGuard](https://agentguard.dev) — the AI action firewall that keeps your agents safe.
 
 ## Install
 
 ```bash
-npm install @agentguard/node
+npm install @agentguardorg/node
 # or
-pnpm add @agentguard/node
+pnpm add @agentguardorg/node
 # or
-yarn add @agentguard/node
+yarn add @agentguardorg/node
 ```
 
 **Requirements:** Node.js 18 or later (uses native `fetch`).
@@ -17,7 +17,7 @@ yarn add @agentguard/node
 ## Quick Start
 
 ```typescript
-import { AgentGuard } from "@agentguard/node";
+import { AgentGuard } from "@agentguardorg/node";
 
 const guard = new AgentGuard({ apiKey: "ag_live_YOUR_KEY_HERE" });
 ```
@@ -111,7 +111,7 @@ import {
   AgentGuardAuthError,
   AgentGuardNetworkError,
   AgentGuardServerError,
-} from "@agentguard/node";
+} from "@agentguardorg/node";
 
 try {
   const result = await guard.check({ action, payload });
@@ -138,7 +138,7 @@ The SDK automatically retries once on network errors. Auth errors and server err
 
 ```typescript
 import express from "express";
-import { AgentGuard } from "@agentguard/node";
+import { AgentGuard } from "@agentguardorg/node";
 
 const guard = new AgentGuard({ apiKey: process.env.AGENTGUARD_KEY! });
 const app = express();

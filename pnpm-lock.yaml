@@ -632,7 +632,7 @@ importers:
 
   examples/node-express:
     dependencies:
-      '@agentguard/node':
+      '@agentguardorg/node':
         specifier: workspace:*
         version: link:../../sdks/node
       express:

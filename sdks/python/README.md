@@ -1,11 +1,14 @@
-# agentguard-py
+# aguard
 
 Official Python SDK for [AgentGuard](https://agentguard.dev) — the AI action firewall that keeps your agents safe.
+
+> The PyPI distribution is `aguard` (the names `agentguard` and `agentguard-py`
+> were already taken). The import path is still `agentguard`.
 
 ## Install
 
 ```bash
-pip install agentguard-py
+pip install aguard
 ```
 
 **Requirements:** Python 3.8 or later.

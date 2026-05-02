@@ -91,12 +91,12 @@ All endpoints under `/api`:
 
 ## Customer SDKs
 
-### Node.js / TypeScript — `@agentguard/node`
+### Node.js / TypeScript — `@agentguardorg/node` (npm scope `@agentguard` was already taken; org renamed `agentguardorg`)
 
 Location: `sdks/node/`
 
 ```typescript
-import { AgentGuard } from "@agentguard/node";
+import { AgentGuard } from "@agentguardorg/node";
 const guard = new AgentGuard({ apiKey: "ag_live_..." });
 const result = await guard.check({ action: "send_email", payload: { to: "user@example.com" } });
 if (result.decision === "block") throw new Error(result.reason);
@@ -106,11 +106,11 @@ if (result.decision === "block") throw new Error(result.reason);
 - Typed errors: `AgentGuardAuthError`, `AgentGuardNetworkError`, `AgentGuardServerError`
 - 5s timeout, one retry on network error
 - `baseUrl` from constructor → `AGENTGUARD_BASE_URL` env var → production default
-- Build: `pnpm --filter @agentguard/node run build` (tsup → ESM + CJS + `.d.ts`)
-- Test: `pnpm --filter @agentguard/node run test` (vitest + msw, 12 tests)
-- Publish: `cd sdks/node && npm publish --access public`
+- Build: `pnpm --filter @agentguardorg/node run build` (tsup → ESM + CJS + `.d.ts`)
+- Test: `pnpm --filter @agentguardorg/node run test` (vitest + msw, 12 tests)
+- Publish: see `sdks/PUBLISHING.md` (manual: `npm publish --access public`; CI: tag `node-sdk-vX.Y.Z` triggers `.github/workflows/publish-node-sdk.yml`)
 
-### Python — `agentguard-py`
+### Python — `aguard` on PyPI (`agentguard-py` and `agentguard` were both taken / blocked by PyPI's similarity check; import path stays `from agentguard import AgentGuard`)
 
 Location: `sdks/python/`
 
@@ -128,7 +128,7 @@ if result.decision == "block":
 - `base_url` from constructor → `AGENTGUARD_BASE_URL` env var → production default
 - Install for dev: `pip install -e sdks/python`
 - Test: `cd sdks/python && python -m pytest tests/ -v` (pytest + pytest-httpserver, 13 tests)
-- Publish: `cd sdks/python && python -m build && twine upload dist/*`
+- Publish: see `sdks/PUBLISHING.md` (manual: `python -m build && twine upload dist/*`; CI: tag `py-sdk-vX.Y.Z` triggers `.github/workflows/publish-python-sdk.yml`)
 
 ### Runnable examples
 

@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agentguard-py"
+name = "aguard"
 version = "0.1.0"
 description = "Official Python SDK for AgentGuard — the AI action firewall"
 readme = "README.md"
@@ -28,7 +28,7 @@ dependencies = ["httpx>=0.24.0"]
 
 [project.urls]
 Homepage = "https://agentguard.dev"
-Repository = "https://github.com/agentguard/agentguard-py"
+Repository = "https://github.com/agentguard/aguard"
 Documentation = "https://agentguard.dev/docs"
 
 [tool.hatch.build.targets.wheel]

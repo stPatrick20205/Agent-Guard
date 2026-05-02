@@ -96,7 +96,7 @@ const PYTHON_STEPS = [
     step: 1,
     icon: Package,
     title: "Install the SDK",
-    code: "pip install agentguard-py",
+    code: "pip install aguard",
   },
   {
     step: 2,
@@ -127,13 +127,13 @@ const JS_STEPS = [
     step: 1,
     icon: Package,
     title: "Install the SDK",
-    code: "npm install @agentguard/node",
+    code: "npm install @agentguardorg/node",
   },
   {
     step: 2,
     icon: Terminal,
     title: "Initialize with your API key",
-    code: `import { AgentGuard } from "@agentguard/node";
+    code: `import { AgentGuard } from "@agentguardorg/node";
 
 const guard = new AgentGuard({ apiKey: "ag_live_YOUR_KEY_HERE" });`,
   },
@@ -216,7 +216,7 @@ async def process_batch(items: list):
 };
 
 const JS_EXAMPLES = {
-  basic: `import { AgentGuard } from "@agentguard/node";
+  basic: `import { AgentGuard } from "@agentguardorg/node";
 
 const guard = new AgentGuard({ apiKey: "ag_live_YOUR_KEY" });
 
@@ -234,7 +234,7 @@ export async function sendEmail(to: string, body: string) {
   console.log(\`Email sent to \${to}\`);
 }`,
 
-  context: `import { AgentGuard } from "@agentguard/node";
+  context: `import { AgentGuard } from "@agentguardorg/node";
 
 const guard = new AgentGuard({ apiKey: "ag_live_YOUR_KEY" });
 
@@ -264,7 +264,7 @@ export async function agentAction(opts: {
 }`,
 
   express: `import express from "express";
-import { AgentGuard } from "@agentguard/node";
+import { AgentGuard } from "@agentguardorg/node";
 
 const guard = new AgentGuard({ apiKey: process.env.AGENTGUARD_KEY! });
 const app = express();
