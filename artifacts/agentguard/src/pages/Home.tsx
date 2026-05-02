@@ -425,19 +425,19 @@ function LiveProtectionLog() {
   }, []);
 
   return (
-    <div className="rounded-xl overflow-hidden"
+    <div className="rounded-xl overflow-hidden w-full max-w-full"
       style={{ background: "hsl(240 25% 4%)", border: "1px solid hsl(240 15% 12%)", boxShadow: "0 0 24px hsl(240 20% 4% / 0.6)" }}>
-      <div className="flex items-center gap-2 px-4 py-2.5"
+      <div className="flex items-center gap-2 px-3 sm:px-4 py-2.5"
         style={{ borderBottom: "1px solid hsl(240 15% 10%)", background: "hsl(240 20% 6%)" }}>
-        <span className="h-1.5 w-1.5 rounded-full animate-pulse-slow" style={{ background: "hsl(142 71% 50%)" }} />
-        <span className="text-xs font-mono font-semibold tracking-wider" style={{ color: "hsl(142 71% 55%)" }}>
+        <span className="h-1.5 w-1.5 rounded-full animate-pulse-slow flex-shrink-0" style={{ background: "hsl(142 71% 50%)" }} />
+        <span className="text-[11px] sm:text-xs font-mono font-semibold tracking-wider truncate" style={{ color: "hsl(142 71% 55%)" }}>
           LIVE PROTECTION LOG
         </span>
-        <span className="ml-auto text-xs font-mono tabular-nums" style={{ color: "hsl(215 16% 30%)" }}>
+        <span className="ml-auto text-[11px] sm:text-xs font-mono tabular-nums flex-shrink-0" style={{ color: "hsl(215 16% 30%)" }}>
           {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
         </span>
       </div>
-      <div className="px-4 py-3 space-y-1.5" key={cycleKey}>
+      <div className="px-3 sm:px-4 py-3 space-y-1.5" key={cycleKey}>
         {LOG_ENTRIES.slice(0, visible).map((entry, i) => {
           const isSafe = entry.type === "safe";
           return (
@@ -446,9 +446,9 @@ function LiveProtectionLog() {
               initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="flex items-center gap-3"
+              className="flex items-center gap-2 sm:gap-3"
             >
-              <span className="font-mono text-xs flex-1" style={{ color: isSafe ? "hsl(215 16% 72%)" : "hsl(215 16% 52%)" }}>
+              <span className="font-mono text-[11px] sm:text-xs flex-1 min-w-0 break-words" style={{ color: isSafe ? "hsl(215 16% 72%)" : "hsl(215 16% 52%)" }}>
                 {entry.label}
               </span>
               <span className="text-xs font-bold font-mono px-2 py-0.5 rounded flex-shrink-0"
@@ -593,7 +593,7 @@ export default function Home() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.4 }}
-                className="flex items-center gap-6 text-xs"
+                className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs"
                 style={{ color: "hsl(215 16% 45%)" }}
               >
                 {[
@@ -602,7 +602,8 @@ export default function Home() {
                   { t: "No code required", c: "hsl(28 91% 60%)" },
                 ].map(({ t, c }) => (
                   <span key={t} className="flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5" style={{ color: c }} />{t}
+                    <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0" style={{ color: c }} />
+                    <span>{t}</span>
                   </span>
                 ))}
               </motion.div>
