@@ -401,15 +401,29 @@ export default function Home() {
             </FadeIn>
 
             <FadeIn delay={0.2}>
-              <div className="rounded-2xl overflow-hidden border border-border/70 aspect-video shadow-2xl shadow-black/40">
-                <iframe
-                  src="https://www.youtube.com/embed/F7SUuyh016A"
-                  title="The conversation that started AgentGuard"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="w-full h-full"
+              <a
+                href="https://www.youtube.com/live/F7SUuyh016A"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block relative rounded-2xl overflow-hidden border border-border/70 aspect-video shadow-2xl shadow-black/40 cursor-pointer"
+              >
+                <img
+                  src="https://img.youtube.com/vi/F7SUuyh016A/maxresdefault.jpg"
+                  alt="Replit CTO Luis Héctor Chávez — the conversation that started AgentGuard"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-              </div>
+                <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                  <div className="h-20 w-20 rounded-full bg-red-600 flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform">
+                    <svg viewBox="0 0 24 24" fill="white" className="h-9 w-9 ml-1">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </div>
+                </div>
+                <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/80 to-transparent">
+                  <p className="text-white font-semibold text-lg">Replit CTO Luis Héctor Chávez × Raymmar</p>
+                  <p className="text-white/60 text-sm mt-1">Watch on YouTube · The conversation that started AgentGuard</p>
+                </div>
+              </a>
             </FadeIn>
           </div>
         </section>
