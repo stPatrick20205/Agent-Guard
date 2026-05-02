@@ -395,24 +395,22 @@ export default function Home() {
                 border: "1px solid hsl(240 15% 12%)",
                 boxShadow: "0 0 60px hsl(257 55% 57% / 0.12), 0 0 120px hsl(28 91% 54% / 0.08)"
               }}>
-                <ThreatGrid />
+                <video
+                  src={`${import.meta.env.BASE_URL}video/hero.mp4`}
+                  poster={`${import.meta.env.BASE_URL}video/hero-poster.jpg`}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="auto"
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 pointer-events-none"
+                  style={{ background: "linear-gradient(to top, hsl(240 25% 4% / 0.55) 0%, transparent 35%, transparent 70%, hsl(240 25% 4% / 0.35) 100%)" }} />
                 <div className="absolute top-3 left-3 flex items-center gap-2 px-2.5 py-1.5 rounded-lg z-10"
                   style={{ background: "hsl(240 20% 6% / 0.92)", border: "1px solid hsl(240 15% 14%)" }}>
                   <span className="h-1.5 w-1.5 rounded-full bg-red-400 animate-pulse" />
-                  <span className="text-xs font-mono font-semibold" style={{ color: "hsl(0 84% 65%)" }}>THREAT ANALYSIS LIVE</span>
-                </div>
-                <div className="absolute bottom-3 left-3 right-3 flex gap-2 z-10">
-                  {[
-                    { label: "Threats", value: "7", color: "hsl(0 84% 65%)" },
-                    { label: "Safe", value: "28", color: "hsl(142 71% 55%)" },
-                    { label: "Scanning", value: "5", color: "hsl(28 91% 65%)" },
-                  ].map(s => (
-                    <div key={s.label} className="flex-1 px-3 py-2 rounded-lg text-center"
-                      style={{ background: "hsl(240 20% 6% / 0.92)", border: "1px solid hsl(240 15% 14%)" }}>
-                      <div className="font-display font-bold text-base" style={{ color: s.color }}>{s.value}</div>
-                      <div className="text-[10px] mt-0.5" style={{ color: "hsl(215 16% 38%)" }}>{s.label}</div>
-                    </div>
-                  ))}
+                  <span className="text-xs font-mono font-semibold" style={{ color: "hsl(0 84% 65%)" }}>SHARED RESPONSIBILITY · LIVE</span>
                 </div>
               </div>
             </motion.div>
