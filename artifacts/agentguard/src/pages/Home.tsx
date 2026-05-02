@@ -180,66 +180,50 @@ export default function Home() {
               </motion.div>
             </div>
 
-            {/* Right: Live feed terminal */}
+            {/* Right: Origin Story video — the hook that explains why AgentGuard exists */}
             <motion.div
               initial={{ opacity: 0, x: 40 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.7, delay: 0.2 }}
-              className="animate-float"
             >
-              {/* Gradient border wrapper: orange bottom-left → blue top-right */}
-              <div className="p-[1px] rounded-2xl shadow-2xl" style={{
-                background: "linear-gradient(135deg, hsl(22,88%,52%) 0%, hsl(214,85%,58%) 100%)",
-                boxShadow: "0 0 40px hsl(22 88% 52% / 0.2), 0 0 80px hsl(214 85% 58% / 0.12)"
-              }}>
-              <div className="rounded-2xl bg-[#0b0d12] overflow-hidden">
-                {/* Terminal header */}
-                <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-white/[0.02]">
-                  <div className="flex items-center gap-2">
-                    <div className="flex gap-1.5">
-                      <div className="h-3 w-3 rounded-full bg-red-500/70" />
-                      <div className="h-3 w-3 rounded-full bg-yellow-500/70" />
-                      <div className="h-3 w-3 rounded-full bg-green-500/70" />
-                    </div>
-                    <span className="text-xs text-muted-foreground font-mono ml-2">AgentGuard — Live Shield</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-mono">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    ACTIVE
-                  </div>
-                </div>
-
-                {/* Live feed */}
-                <div className="p-4 space-y-1.5 min-h-[220px]">
-                  {ATTACK_FEED.map((entry, i) => (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.4 + i * 0.15 }}
-                      className="flex items-center gap-3 py-1.5 px-3 rounded-lg bg-white/[0.03] hover:bg-white/[0.05] transition-colors"
-                    >
-                      <span className={`text-xs font-bold font-mono w-14 flex-shrink-0 ${
-                        entry.decision === "BLOCK" ? "text-red-400" :
-                        entry.decision === "ALLOW" ? "text-blue-400" : "text-orange-400"
-                      }`}>{entry.decision}</span>
-                      <span className="text-xs text-slate-300 font-mono flex-1">{entry.action}</span>
-                      <span className="text-xs text-muted-foreground hidden sm:block">{entry.reason}</span>
-                      <span className="text-xs text-muted-foreground/50 flex-shrink-0">{entry.ago}</span>
-                    </motion.div>
-                  ))}
-                </div>
-
-                {/* Terminal bottom */}
-                <div className="border-t border-white/5 px-4 py-3 bg-white/[0.01]">
-                  <div className="flex items-center gap-2 font-mono text-xs">
-                    <span className="text-primary">$</span>
-                    <span className="text-slate-400">guard.check("send_email", payload)</span>
-                    <span className="text-primary animate-blink">▋</span>
-                  </div>
-                </div>
+              {/* Label */}
+              <div className="flex items-center gap-2 mb-3">
+                <span className="text-[10px] font-bold tracking-widest text-primary uppercase">Origin story</span>
+                <div className="h-px flex-1 bg-primary/20" />
               </div>
-              </div>{/* end gradient border wrapper */}
+
+              {/* Video thumbnail with orange→blue gradient border */}
+              <div className="p-[1.5px] rounded-2xl" style={{
+                background: "linear-gradient(135deg, hsl(22,88%,52%) 0%, hsl(214,85%,58%) 100%)",
+                boxShadow: "0 0 50px hsl(22 88% 52% / 0.2), 0 0 80px hsl(214 85% 58% / 0.15)"
+              }}>
+                <a
+                  href="https://www.youtube.com/live/F7SUuyh016A"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group block relative rounded-2xl overflow-hidden aspect-video cursor-pointer"
+                >
+                  <img
+                    src="https://img.youtube.com/vi/F7SUuyh016A/maxresdefault.jpg"
+                    alt="Replit CTO Luis Héctor Chávez and Raymmar — the conversation that started AgentGuard"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-black/45 group-hover:bg-black/35 transition-colors flex items-center justify-center">
+                    <div className="h-16 w-16 rounded-full bg-red-600 flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform">
+                      <Play className="h-7 w-7 text-white fill-white ml-0.5" />
+                    </div>
+                  </div>
+                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/90 to-transparent">
+                    <p className="text-white font-semibold text-sm">Replit CTO Luis Héctor Chávez × Raymmar</p>
+                    <p className="text-white/60 text-xs mt-0.5">The conversation that started AgentGuard · Watch on YouTube</p>
+                  </div>
+                </a>
+              </div>
+
+              {/* Pull quote beneath */}
+              <p className="mt-4 text-xs text-muted-foreground italic text-center px-2">
+                "Security is a shared responsibility model." — Luis Héctor Chávez, Replit CTO
+              </p>
             </motion.div>
           </div>
         </section>
@@ -434,36 +418,6 @@ elif result.decision == "block":
           </div>
         </section>
 
-        {/* ── ORIGIN STORY ── */}
-        <section id="origin" className="border-t border-white/5 py-24">
-          <div className="max-w-3xl mx-auto px-6">
-            <FadeIn className="text-center mb-10">
-              <span className="text-xs font-semibold tracking-widest text-primary uppercase">Origin story</span>
-              <h2 className="text-3xl font-bold mt-3 mb-4">This is the conversation that started it</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                Replit CTO Luis Héctor Chávez and Raymmar mapped exactly what Replit protects
-                — and where the shared responsibility gap begins. AgentGuard was built to fill that gap.
-              </p>
-            </FadeIn>
-            <FadeIn delay={0.2}>
-              <a href="https://www.youtube.com/live/F7SUuyh016A" target="_blank" rel="noopener noreferrer"
-                className="group block relative rounded-2xl overflow-hidden border border-white/10 aspect-video shadow-2xl cursor-pointer">
-                <img src="https://img.youtube.com/vi/F7SUuyh016A/maxresdefault.jpg"
-                  alt="Replit CTO Luis Héctor Chávez and Raymmar"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                <div className="absolute inset-0 bg-black/50 group-hover:bg-black/40 transition-colors flex items-center justify-center">
-                  <div className="h-18 w-18 rounded-full bg-red-600 flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform p-5">
-                    <Play className="h-8 w-8 text-white fill-white" />
-                  </div>
-                </div>
-                <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 to-transparent">
-                  <p className="text-white font-semibold">Replit CTO Luis Héctor Chávez × Raymmar</p>
-                  <p className="text-white/60 text-sm mt-1">Watch on YouTube · The conversation that started AgentGuard</p>
-                </div>
-              </a>
-            </FadeIn>
-          </div>
-        </section>
 
         {/* ── ROADMAP ── */}
         <section className="border-t border-white/5 py-24 bg-card/20">
