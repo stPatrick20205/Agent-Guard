@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useReducedMotion, type Variants } from "framer-motion";
 import { Link } from "wouter";
 import {
   Shield, ArrowRight, Lock, Eye, Zap,
@@ -13,10 +13,76 @@ function FadeIn({ children, delay = 0, className = "", from = "bottom" }: {
 }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
-  const initial = from === "bottom" ? { opacity: 0, y: 28 } : from === "left" ? { opacity: 0, x: -28 } : from === "right" ? { opacity: 0, x: 28 } : { opacity: 0 };
+  const reduce = useReducedMotion();
+  const initial = reduce
+    ? { opacity: 0 }
+    : from === "bottom" ? { opacity: 0, y: 28 }
+    : from === "left" ? { opacity: 0, x: -28 }
+    : from === "right" ? { opacity: 0, x: 28 }
+    : { opacity: 0 };
   return (
     <motion.div ref={ref} initial={initial} animate={inView ? { opacity: 1, x: 0, y: 0 } : initial}
-      transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }} className={className}>
+      transition={{ duration: reduce ? 0.25 : 0.55, delay: reduce ? 0 : delay, ease: [0.22, 1, 0.36, 1] }} className={className}>
+      {children}
+    </motion.div>
+  );
+}
+
+/* ── Stagger primitives (cascading entrance for grids) ── */
+function Stagger({ children, className = "", staggerDelay = 0.08, initialDelay = 0.05 }: {
+  children: React.ReactNode; className?: string; staggerDelay?: number; initialDelay?: number;
+}) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "-80px" });
+  const reduce = useReducedMotion();
+  const variants: Variants = {
+    hidden: {},
+    show: {
+      transition: {
+        staggerChildren: reduce ? 0 : staggerDelay,
+        delayChildren: reduce ? 0 : initialDelay,
+      },
+    },
+  };
+  return (
+    <motion.div
+      ref={ref}
+      variants={variants}
+      initial="hidden"
+      animate={inView ? "show" : "hidden"}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function StaggerItem({ children, className = "", from = "bottom" }: {
+  children: React.ReactNode; className?: string; from?: "bottom" | "depth";
+}) {
+  const reduce = useReducedMotion();
+  const variants: Variants = reduce
+    ? {
+        hidden: { opacity: 0 },
+        show: { opacity: 1, transition: { duration: 0.25 } },
+      }
+    : from === "depth"
+    ? {
+        hidden: { opacity: 0, y: 32, scale: 0.96 },
+        show: {
+          opacity: 1, y: 0, scale: 1,
+          transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+        },
+      }
+    : {
+        hidden: { opacity: 0, y: 24 },
+        show: {
+          opacity: 1, y: 0,
+          transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+        },
+      };
+  return (
+    <motion.div variants={variants} className={className}>
       {children}
     </motion.div>
   );
@@ -227,6 +293,57 @@ const SDK_LINES: Array<{ text: string; type: string }> = [
   { text: '    return {"error": result.reason}', type: "str" },
 ];
 
+/* ── Animated SDK code block (lines stream in on first view) ── */
+function AnimatedSdkCode() {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "-80px" });
+  const reduce = useReducedMotion();
+
+  const containerVariants: Variants = {
+    hidden: {},
+    show: {
+      transition: {
+        staggerChildren: reduce ? 0 : 0.045,
+        delayChildren: reduce ? 0 : 0.15,
+      },
+    },
+  };
+  const lineVariants: Variants = reduce
+    ? {
+        hidden: { opacity: 0 },
+        show: { opacity: 1, transition: { duration: 0.2 } },
+      }
+    : {
+        hidden: { opacity: 0, x: -10 },
+        show: {
+          opacity: 1, x: 0,
+          transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] },
+        },
+      };
+
+  return (
+    <pre className="p-6 text-xs font-mono leading-relaxed overflow-x-auto">
+      <motion.code
+        ref={ref}
+        variants={containerVariants}
+        initial="hidden"
+        animate={inView ? "show" : "hidden"}
+        style={{ display: "block" }}
+      >
+        {SDK_LINES.map((line, i) => (
+          <motion.div key={i} variants={lineVariants} className="flex min-h-[1.5em]">
+            <span className="select-none w-6 flex-shrink-0 text-right mr-5 leading-[1.75]"
+              style={{ color: "hsl(215 16% 22%)" }}>
+              {line.text ? i + 1 : ""}
+            </span>
+            <SdkLine line={line} />
+          </motion.div>
+        ))}
+      </motion.code>
+    </pre>
+  );
+}
+
 function SdkLine({ line }: { line: { text: string; type: string } }) {
   if (!line.text) return <span>{"\n"}</span>;
   if (line.type === "comment") return <span style={{ color: "hsl(215 16% 38%)" }}>{line.text}{"\n"}</span>;
@@ -433,13 +550,13 @@ export default function Home() {
                 happen in milliseconds. Most apps have zero runtime protection.
               </p>
             </FadeIn>
-            <div className="grid md:grid-cols-3 gap-5">
+            <Stagger className="grid md:grid-cols-3 gap-5" staggerDelay={0.10}>
               {[
                 { icon: AlertTriangle, title: "Prompt Injections", stat: "1 in 4", desc: "AI apps tested in the wild contain exploitable injection vectors.", color: "hsl(0 84% 65%)" },
                 { icon: Zap, title: "God-Mode Access", stat: "83%", desc: "AI agents default to over-privileged access — most can do far more than they should.", color: "hsl(28 91% 65%)" },
                 { icon: Eye, title: "Zero Visibility", stat: "0 logs", desc: "Most teams have no audit trail of what their AI agents actually did in production.", color: "hsl(257 55% 70%)" },
-              ].map((item, i) => (
-                <FadeIn key={item.title} delay={i * 0.1}>
+              ].map((item) => (
+                <StaggerItem key={item.title}>
                   <div className="p-6 rounded-2xl text-center"
                     style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 12%)" }}>
                     <div className="h-12 w-12 rounded-xl mx-auto mb-4 flex items-center justify-center"
@@ -450,9 +567,9 @@ export default function Home() {
                     <div className="font-semibold text-sm mb-2 text-white">{item.title}</div>
                     <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 48%)" }}>{item.desc}</p>
                   </div>
-                </FadeIn>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           </div>
         </section>
 
@@ -464,9 +581,9 @@ export default function Home() {
               <h2 className="font-display text-3xl font-bold mt-3 mb-3">Six layers of AI security</h2>
               <p style={{ color: "hsl(215 16% 50%)" }}>Works with Claude, GPT-4, Gemini, Llama — any model, any framework.</p>
             </FadeIn>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {FEATURES.map((f, i) => (
-                <FadeIn key={f.label} delay={i * 0.06}>
+            <Stagger className="grid md:grid-cols-2 lg:grid-cols-3 gap-4" staggerDelay={0.07}>
+              {FEATURES.map((f) => (
+                <StaggerItem key={f.label}>
                   <div className="group p-6 rounded-xl h-full cursor-default transition-all duration-200"
                     style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 12%)" }}
                     onMouseEnter={e => {
@@ -488,9 +605,9 @@ export default function Home() {
                     <h3 className="font-display font-semibold text-sm mb-2 text-white">{f.label}</h3>
                     <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 48%)" }}>{f.desc}</p>
                   </div>
-                </FadeIn>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           </div>
         </section>
 
@@ -501,22 +618,22 @@ export default function Home() {
               <h2 className="font-display text-3xl font-bold mb-3">Up and running in 2 minutes</h2>
               <p style={{ color: "hsl(215 16% 50%)" }}>One package. Four steps. Real protection.</p>
             </FadeIn>
-            <div className="grid md:grid-cols-4 gap-6 mb-16">
+            <Stagger className="grid md:grid-cols-4 gap-6 mb-16" staggerDelay={0.10}>
               {[
                 { n: "01", title: "Sign up free", desc: "Create your workspace and get an API key instantly.", color: "hsl(28 91% 54%)" },
                 { n: "02", title: "Install SDK", desc: "pip install agentguard — no infra, no config files.", color: "hsl(257 55% 57%)" },
                 { n: "03", title: "Wrap actions", desc: "Route agent actions through guard.check() before running.", color: "hsl(28 91% 54%)" },
                 { n: "04", title: "Monitor live", desc: "Every decision logged, explained, visible in your dashboard.", color: "hsl(257 55% 57%)" },
-              ].map((step, i) => (
-                <FadeIn key={step.n} delay={i * 0.1}>
+              ].map((step) => (
+                <StaggerItem key={step.n}>
                   <div className="text-center">
                     <div className="font-display text-5xl font-bold mb-4 font-mono" style={{ color: step.color, opacity: 0.22 }}>{step.n}</div>
                     <h3 className="font-semibold text-sm mb-2 text-white">{step.title}</h3>
                     <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 45%)" }}>{step.desc}</p>
                   </div>
-                </FadeIn>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
 
             {/* SDK code block */}
             <FadeIn className="max-w-2xl mx-auto">
@@ -532,19 +649,7 @@ export default function Home() {
                   <Code2 className="h-3.5 w-3.5 ml-2" style={{ color: "hsl(215 16% 35%)" }} />
                   <span className="text-xs font-mono" style={{ color: "hsl(215 16% 35%)" }}>agent.py</span>
                 </div>
-                <pre className="p-6 text-xs font-mono leading-relaxed overflow-x-auto">
-                  <code>
-                    {SDK_LINES.map((line, i) => (
-                      <div key={i} className="flex min-h-[1.5em]">
-                        <span className="select-none w-6 flex-shrink-0 text-right mr-5 leading-[1.75]"
-                          style={{ color: "hsl(215 16% 22%)" }}>
-                          {line.text ? i + 1 : ""}
-                        </span>
-                        <SdkLine line={line} />
-                      </div>
-                    ))}
-                  </code>
-                </pre>
+                <AnimatedSdkCode />
               </div>
               <div className="mt-4 flex items-center justify-center gap-3 text-xs" style={{ color: "hsl(215 16% 40%)" }}>
                 <Terminal className="h-3.5 w-3.5" />
@@ -567,9 +672,9 @@ export default function Home() {
               <h2 className="font-display text-3xl font-bold mt-3 mb-3">Start free, scale when ready</h2>
               <p style={{ color: "hsl(215 16% 50%)" }}>No hidden fees. No vendor lock-in. Cancel anytime.</p>
             </FadeIn>
-            <div className="grid md:grid-cols-3 gap-5">
-              {PLANS.map((plan, i) => (
-                <FadeIn key={plan.name} delay={i * 0.10}>
+            <Stagger className="grid md:grid-cols-3 gap-5" staggerDelay={0.12} initialDelay={0.08}>
+              {PLANS.map((plan) => (
+                <StaggerItem key={plan.name} from="depth" className="h-full">
                   <div className="relative p-7 rounded-2xl h-full flex flex-col"
                     style={plan.highlight ? {
                       background: "linear-gradient(145deg, hsl(240 20% 9%), hsl(240 22% 10%))",
@@ -623,9 +728,9 @@ export default function Home() {
                       </Link>
                     )}
                   </div>
-                </FadeIn>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           </div>
         </section>
 
