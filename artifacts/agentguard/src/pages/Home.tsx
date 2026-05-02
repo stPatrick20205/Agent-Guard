@@ -77,7 +77,7 @@ export default function Home() {
       <header className="fixed top-0 w-full z-50 border-b border-white/5 bg-background/90 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2.5 font-bold text-lg">
-            <img src="/logos/agentguard-logo-original.png" alt="AgentGuard" className="h-8 w-8 rounded-lg object-cover" />
+            <img src="/logos/agentguard-logo-white.png" alt="AgentGuard" className="h-8 w-8 rounded-lg object-cover" />
             <span>AgentGuard</span>
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
