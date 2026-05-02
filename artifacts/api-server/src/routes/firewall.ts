@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, apiKeysTable, actionLogsTable, rulesTable, workspacesTable } from "@workspace/db";
+import { db, pool, apiKeysTable, actionLogsTable, rulesTable, workspacesTable, rateLimitBucketsTable } from "@workspace/db";
 import { FirewallExecuteBody } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -8,6 +8,42 @@ import { requireAuth } from "../middlewares/requireAuth";
 import "../lib/sessionTypes";
 
 const router: IRouter = Router();
+
+const RATE_LIMIT_MAX = 20;
+const RATE_LIMIT_WINDOW_SECS = 60;
+
+function currentWindowStart(): Date {
+  const now = Date.now();
+  const windowMs = RATE_LIMIT_WINDOW_SECS * 1000;
+  return new Date(Math.floor(now / windowMs) * windowMs);
+}
+
+async function checkRateLimit(workspaceId: number): Promise<boolean> {
+  const windowStart = currentWindowStart();
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const upsert = await client.query<{ count: number }>(
+      `INSERT INTO rate_limit_buckets (workspace_id, count, window_start)
+       VALUES ($1, 1, $2)
+       ON CONFLICT (workspace_id, window_start) DO UPDATE
+         SET count = rate_limit_buckets.count + 1
+       RETURNING count`,
+      [workspaceId, windowStart]
+    );
+
+    await client.query("COMMIT");
+    const count = upsert.rows[0]?.count ?? 1;
+    return count > RATE_LIMIT_MAX;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
 
 router.post("/firewall/execute", async (req, res): Promise<void> => {
   const parsed = FirewallExecuteBody.safeParse(req.body);
@@ -56,6 +92,34 @@ router.post("/firewall/execute", async (req, res): Promise<void> => {
     rateLimitActions: true,
     blockSensitiveExfiltration: true,
   };
+
+  if (activeRules.rateLimitActions) {
+    const rateLimited = await checkRateLimit(workspaceId);
+    if (rateLimited) {
+      const [log] = await db.insert(actionLogsTable).values({
+        workspaceId,
+        apiKeyId: matchedKey.id,
+        appName: appName ?? workspace?.appName ?? null,
+        agentId: agentId ?? null,
+        appUserId: appUserId ?? null,
+        action,
+        payloadJson: payload,
+        riskLevel: "high",
+        decision: "block",
+        reason: "Rate limit exceeded: 20 actions per minute per workspace",
+        promptInjectionDetected: false,
+      }).returning();
+
+      res.status(429).json({
+        decision: "block",
+        riskLevel: "high",
+        reason: "Rate limit exceeded: 20 actions per minute per workspace",
+        logId: log?.id ?? null,
+        promptInjectionDetected: false,
+      });
+      return;
+    }
+  }
 
   const result = runFirewall({
     action,

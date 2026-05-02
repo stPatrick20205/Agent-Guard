@@ -42,6 +42,7 @@ app.use(
   session({
     store: new PgSession({
       conString: process.env["DATABASE_URL"],
+      createTableIfMissing: true,
     }),
     secret: sessionSecret,
     resave: false,
