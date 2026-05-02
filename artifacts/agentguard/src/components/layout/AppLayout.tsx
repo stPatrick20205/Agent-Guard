@@ -2,22 +2,35 @@ import { Link, useLocation } from "wouter";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useEffect } from "react";
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarProvider,
-  SidebarTrigger,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarGroupContent,
-} from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
-import { Shield, LayoutDashboard, List, Settings2, Key, Code2, Award, LogOut, Loader2 } from "lucide-react";
+  LayoutDashboard, List, Settings2, Key, Code2, Award,
+  LogOut, Loader2, Shield, ChevronRight
+} from "lucide-react";
 import { toast } from "sonner";
+
+const NAV_SECTIONS = [
+  {
+    label: "Overview",
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/logs", label: "Action Logs", icon: List },
+    ],
+  },
+  {
+    label: "Configuration",
+    items: [
+      { href: "/rules", label: "Security Rules", icon: Settings2 },
+      { href: "/api-keys", label: "API Keys", icon: Key },
+      { href: "/settings", label: "Settings", icon: Settings2 },
+    ],
+  },
+  {
+    label: "Integration",
+    items: [
+      { href: "/sdk", label: "Python SDK", icon: Code2 },
+      { href: "/certificates", label: "Certificates", icon: Award },
+    ],
+  },
+];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location, setLocation] = useLocation();
@@ -25,146 +38,99 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const logout = useLogout();
 
   useEffect(() => {
-    if (isError) {
-      setLocation("/login");
-    }
+    if (isError) setLocation("/login");
   }, [isError, setLocation]);
 
   const handleLogout = () => {
     logout.mutate(undefined, {
-      onSuccess: () => {
-        setLocation("/");
-      },
-      onError: () => {
-        toast.error("Failed to log out");
-      }
+      onSuccess: () => setLocation("/"),
+      onError: () => toast.error("Failed to log out"),
     });
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-7 w-7 animate-spin text-primary" />
       </div>
     );
   }
 
-  if (!user) {
-    return null; // Will redirect via useEffect
-  }
+  if (!user) return null;
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-background text-foreground">
-        <Sidebar variant="inset">
-          <SidebarHeader className="p-4">
-            <Link href="/dashboard" className="flex items-center gap-2 font-bold text-lg text-primary">
-              <Shield className="h-6 w-6" />
-              <span>AgentGuard</span>
-            </Link>
-          </SidebarHeader>
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>Overview</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={location === "/dashboard"}>
-                      <Link href="/dashboard">
-                        <LayoutDashboard className="h-4 w-4" />
-                        <span>Dashboard</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={location === "/logs"}>
-                      <Link href="/logs">
-                        <List className="h-4 w-4" />
-                        <span>Action Logs</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-            
-            <SidebarGroup>
-              <SidebarGroupLabel>Configuration</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={location === "/rules"}>
-                      <Link href="/rules">
-                        <Settings2 className="h-4 w-4" />
-                        <span>Security Rules</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={location === "/api-keys"}>
-                      <Link href="/api-keys">
-                        <Key className="h-4 w-4" />
-                        <span>API Keys</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={location === "/settings"}>
-                      <Link href="/settings">
-                        <Settings2 className="h-4 w-4" />
-                        <span>Workspace Settings</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-
-            <SidebarGroup>
-              <SidebarGroupLabel>Integration</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={location === "/sdk"}>
-                      <Link href="/sdk">
-                        <Code2 className="h-4 w-4" />
-                        <span>Python SDK</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={location === "/certificates"}>
-                      <Link href="/certificates">
-                        <Award className="h-4 w-4" />
-                        <span>Certificates</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </SidebarContent>
-          <SidebarFooter className="p-4">
-            <div className="flex flex-col gap-4">
-              <div className="text-sm truncate text-muted-foreground px-2">
-                {user.user?.email}
-              </div>
-              <Button variant="ghost" className="w-full justify-start" onClick={handleLogout} disabled={logout.isPending}>
-                <LogOut className="h-4 w-4 mr-2" />
-                Logout
-              </Button>
+    <div className="flex min-h-screen w-full bg-background text-foreground">
+      {/* Sidebar */}
+      <aside className="w-56 flex-shrink-0 flex flex-col border-r border-white/6 bg-[hsl(220,20%,6%)] min-h-screen sticky top-0">
+        {/* Logo */}
+        <div className="px-4 py-5 border-b border-white/5">
+          <Link href="/dashboard" className="flex items-center gap-2.5">
+            <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
+              <Shield className="h-4 w-4 text-white" />
             </div>
-          </SidebarFooter>
-        </Sidebar>
-        <main className="flex-1 flex flex-col min-h-screen max-w-full overflow-x-hidden">
-          <header className="h-14 flex items-center px-4 border-b bg-card/50 backdrop-blur sticky top-0 z-10 lg:hidden">
-            <SidebarTrigger />
-          </header>
-          <div className="flex-1 p-6 lg:p-8">
-            {children}
+            <span className="font-bold text-base tracking-tight">AgentGuard</span>
+          </Link>
+        </div>
+
+        {/* Status */}
+        <div className="px-4 py-3 border-b border-white/5">
+          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-500/8 border border-emerald-500/15">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
+            <span className="text-xs text-emerald-400 font-semibold">Monitoring Active</span>
           </div>
-        </main>
-      </div>
-    </SidebarProvider>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+          {NAV_SECTIONS.map((section) => (
+            <div key={section.label}>
+              <p className="px-2 mb-1.5 text-[10px] font-bold tracking-widest text-muted-foreground/50 uppercase">
+                {section.label}
+              </p>
+              <div className="space-y-0.5">
+                {section.items.map(({ href, label, icon: Icon }) => {
+                  const active = location === href;
+                  return (
+                    <Link key={href} href={href}
+                      className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-all group ${
+                        active
+                          ? "bg-primary/15 text-primary"
+                          : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                      }`}>
+                      <Icon className={`h-4 w-4 flex-shrink-0 transition-colors ${active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
+                      <span className="flex-1">{label}</span>
+                      {active && <ChevronRight className="h-3 w-3 text-primary opacity-60" />}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        {/* Footer */}
+        <div className="px-4 py-4 border-t border-white/5 space-y-3">
+          <div className="px-2.5 py-2 rounded-lg bg-white/4">
+            <p className="text-xs text-muted-foreground truncate">{user.user?.email}</p>
+            <p className="text-xs text-muted-foreground/50 mt-0.5 truncate">{user.workspace?.name}</p>
+          </div>
+          <button
+            onClick={handleLogout}
+            disabled={logout.isPending}
+            className="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-white/5 transition-all"
+          >
+            <LogOut className="h-4 w-4" />
+            {logout.isPending ? "Signing out..." : "Sign out"}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main content */}
+      <main className="flex-1 min-h-screen overflow-x-hidden">
+        <div className="p-6 lg:p-8 max-w-5xl">
+          {children}
+        </div>
+      </main>
+    </div>
   );
 }
