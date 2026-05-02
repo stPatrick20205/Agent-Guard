@@ -89,19 +89,53 @@ All endpoints under `/api`:
 | `/certificates` | Verification certificate |
 | `/settings` | Workspace settings |
 
-## SDK usage (Python)
+## Customer SDKs
+
+### Node.js / TypeScript — `@agentguard/node`
+
+Location: `sdks/node/`
+
+```typescript
+import { AgentGuard } from "@agentguard/node";
+const guard = new AgentGuard({ apiKey: "ag_live_..." });
+const result = await guard.check({ action: "send_email", payload: { to: "user@example.com" } });
+if (result.decision === "block") throw new Error(result.reason);
+```
+
+- Zero dependencies (native `fetch`, Node 18+)
+- Typed errors: `AgentGuardAuthError`, `AgentGuardNetworkError`, `AgentGuardServerError`
+- 5s timeout, one retry on network error
+- `baseUrl` from constructor → `AGENTGUARD_BASE_URL` env var → production default
+- Build: `pnpm --filter @agentguard/node run build` (tsup → ESM + CJS + `.d.ts`)
+- Test: `pnpm --filter @agentguard/node run test` (vitest + msw, 12 tests)
+- Publish: `cd sdks/node && npm publish --access public`
+
+### Python — `agentguard-py`
+
+Location: `sdks/python/`
 
 ```python
-pip install agentguard-py
-
 from agentguard import AgentGuard
 guard = AgentGuard(api_key="ag_live_...")
-
-decision = guard.check(action="send_email", payload={"to": "user@example.com", "body": "..."})
-if decision.action == "block":
-    return "Action blocked by security policy."
-# Continue to LLM...
+result = guard.check(action="send_email", payload={"to": "user@example.com"})
+if result.decision == "block":
+    raise Exception(result.reason)
 ```
+
+- Depends on `httpx` (sync interface)
+- Typed errors: `AgentGuardAuthError`, `AgentGuardNetworkError`, `AgentGuardServerError`
+- 5s timeout, one retry on network error
+- `base_url` from constructor → `AGENTGUARD_BASE_URL` env var → production default
+- Install for dev: `pip install -e sdks/python`
+- Test: `cd sdks/python && python -m pytest tests/ -v` (pytest + pytest-httpserver, 13 tests)
+- Publish: `cd sdks/python && python -m build && twine upload dist/*`
+
+### Runnable examples
+
+- `examples/node-express/` — Express server gating a "send email" route
+- `examples/python-flask/` — Flask server gating a "send email" route
+
+Each example has a `README.md` with setup and test `curl` commands.
 
 ## Running locally
 

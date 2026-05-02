@@ -1,0 +1,20 @@
+{
+  "name": "agentguard-example-node-express",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Example Express app showing AgentGuard gating an AI action end-to-end",
+  "type": "module",
+  "scripts": {
+    "start": "tsx index.ts",
+    "dev": "tsx watch index.ts"
+  },
+  "dependencies": {
+    "@agentguard/node": "workspace:*",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "tsx": "^4.21.0",
+    "typescript": "^5.7.3"
+  }
+}

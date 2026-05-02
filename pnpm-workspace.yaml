@@ -3,6 +3,8 @@ packages:
   - lib/*
   - lib/integrations/*
   - scripts
+  - sdks/node
+  - examples/node-express
 
 autoInstallPeers: false
 

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentguard-py"
+version = "0.1.0"
+description = "Official Python SDK for AgentGuard — the AI action firewall"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "AgentGuard", email = "hello@agentguard.dev" }]
+keywords = ["agentguard", "ai", "security", "firewall", "llm", "agent"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.8",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+requires-python = ">=3.8"
+dependencies = ["httpx>=0.24.0"]
+
+[project.urls]
+Homepage = "https://agentguard.dev"
+Repository = "https://github.com/agentguard/agentguard-py"
+Documentation = "https://agentguard.dev/docs"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentguard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
