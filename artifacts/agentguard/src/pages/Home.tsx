@@ -77,7 +77,22 @@ export default function Home() {
       <header className="fixed top-0 w-full z-50 border-b border-white/5 bg-background/90 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2.5 font-bold text-lg">
-            <img src="/logos/agentguard-logo-icon.png" alt="AgentGuard" className="h-9 w-9 rounded-xl object-cover flex-shrink-0" />
+            <div className="h-9 w-9 rounded-xl flex-shrink-0 flex items-center justify-center" style={{background:"linear-gradient(135deg,hsl(220,20%,12%),hsl(220,22%,16%))"}}>
+              <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                {/* Left wing */}
+                <path d="M14 13 C10 11 4 13 2 9 C5 7 10 8 14 13Z" fill="hsl(214,85%,65%)"/>
+                <path d="M14 15 C9 14 3 17 1 14 C4 11 10 12 14 15Z" fill="hsl(214,85%,58%)" opacity="0.8"/>
+                {/* Right wing */}
+                <path d="M18 13 C22 11 28 13 30 9 C27 7 22 8 18 13Z" fill="#F5821F"/>
+                <path d="M18 15 C23 14 29 17 31 14 C28 11 22 12 18 15Z" fill="#F5821F" opacity="0.8"/>
+                {/* Body/robe */}
+                <path d="M13 16 L11 27 L16 24 L21 27 L19 16 Z" fill="#F5821F"/>
+                {/* Torso */}
+                <path d="M13 11 L13 17 L19 17 L19 11 Q16 9 13 11Z" fill="hsl(214,85%,65%)" opacity="0.9"/>
+                {/* Head */}
+                <circle cx="16" cy="8" r="3" fill="#F5821F"/>
+              </svg>
+            </div>
             <span>AgentGuard</span>
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
