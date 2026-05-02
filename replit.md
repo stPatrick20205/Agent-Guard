@@ -1,27 +1,117 @@
-# Workspace
+# AgentGuard
 
-## Overview
+**AgentGuard** is a full SaaS MVP — a real-time safety, monitoring, and control layer for AI-powered apps built by vibe coders on Replit. Built for the Replit Buildathon (May 2, 2025, 24-hour sprint).
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+## Architecture
 
-## Stack
+### Monorepo structure (pnpm workspaces)
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+| Package | Path | Purpose |
+|---------|------|---------|
+| `@workspace/api-server` | `artifacts/api-server/` | Express 5 REST API backend |
+| `@workspace/agentguard` | `artifacts/agentguard/` | React + Vite frontend (landing page + dashboard) |
+| `@workspace/mockup-sandbox` | `artifacts/mockup-sandbox/` | Design mockup canvas (Vite) |
+| `@workspace/api-spec` | `lib/api-spec/` | OpenAPI 3.1 spec + Orval codegen |
+| `@workspace/api-client-react` | `lib/api-client-react/` | Generated React Query hooks |
+| `@workspace/api-zod` | `lib/api-zod/` | Generated Zod validation schemas |
+| `@workspace/db` | `lib/db/` | Drizzle ORM + PostgreSQL schema |
 
-## Key Commands
+### Tech stack
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+- **Backend:** Express 5, Drizzle ORM, PostgreSQL, express-session (connect-pg-simple), bcryptjs, nanoid
+- **Frontend:** React 18, Vite, TailwindCSS v4, shadcn/ui, TanStack Query v5, wouter, framer-motion
+- **API contract:** OpenAPI 3.1 → Orval → React Query hooks + Zod schemas
+- **Auth:** Session-based (express-session + connect-pg-simple), no external auth provider
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+### Database tables
+
+| Table | Purpose |
+|-------|---------|
+| `users` | User accounts (email + bcrypt hash) |
+| `workspaces` | One workspace per user |
+| `api_keys` | Hashed API keys (bcrypt), one per workspace |
+| `rules` | Security rule toggles per workspace |
+| `action_logs` | Firewall decision logs |
+| `certificates` | Verification certificates |
+| `rate_limit_buckets` | Rate limit tracking |
+| `session` | express-session store (auto-created) |
+
+### API endpoints
+
+All endpoints under `/api`:
+- `POST /auth/signup` — create account (creates workspace, default rules, initial API key)
+- `POST /auth/login` — log in (cookie session)
+- `POST /auth/logout` — destroy session
+- `GET /auth/me` — get current user + workspace
+- `GET /api-keys` — get current API key (masked)
+- `POST /api-keys/regenerate` — regenerate API key (returns full key once)
+- `POST /firewall/execute` — **main firewall endpoint** (public, uses API key in body)
+- `GET /logs` — paginated action logs with filters
+- `GET /rules` / `PUT /rules` — get/update security rules
+- `GET /stats` — dashboard statistics
+- `GET /certificates/me` — get workspace certificate (auto-issued after 1st action)
+- `GET /certificates/public/:uid` — public certificate lookup
+- `GET /settings` / `PUT /settings` — workspace settings
+
+### Firewall engine
+
+`artifacts/api-server/src/lib/firewall.ts` — deterministic rule engine:
+- Prompt injection detection (pattern matching)
+- Sensitive data exfiltration detection
+- Bulk action detection
+- Email safety (suspicious domains, mass recipients)
+- Database operation safety
+- Cross-user access detection
+
+### Design identity
+
+- **Color palette:** Deep midnight blue (`228 50% 6%`) + amber/gold (`43 100% 60%`) accents
+- **Font:** Inter (sans) + JetBrains Mono (code)
+- **Radius:** 0.75rem
+- **Mode:** Dark by default
+
+## Frontend pages
+
+| Route | Purpose |
+|-------|---------|
+| `/` | Public landing page — marketing |
+| `/signup` | Create account |
+| `/login` | Log in |
+| `/dashboard` | Stats, recent activity, firewall demo |
+| `/logs` | Paginated action logs |
+| `/rules` | Security rule toggles |
+| `/api-keys` | API key management |
+| `/sdk` | SDK setup guide |
+| `/certificates` | Verification certificate |
+| `/settings` | Workspace settings |
+
+## SDK usage (Python)
+
+```python
+pip install agentguard-py
+
+from agentguard import AgentGuard
+guard = AgentGuard(api_key="ag_live_...")
+
+decision = guard.check(action="send_email", payload={"to": "user@example.com", "body": "..."})
+if decision.action == "block":
+    return "Action blocked by security policy."
+# Continue to LLM...
+```
+
+## Running locally
+
+All workflows auto-start. Three servers:
+- API server: `pnpm --filter @workspace/api-server run dev`
+- Frontend: `pnpm --filter @workspace/agentguard run dev`
+- Mockup sandbox: `pnpm --filter @workspace/mockup-sandbox run dev`
+
+After schema changes: `pnpm --filter @workspace/db run push`
+After OpenAPI changes: `pnpm --filter @workspace/api-spec run codegen`
+
+## Environment variables
+
+- `DATABASE_URL` — PostgreSQL connection string
+- `SESSION_SECRET` — Express session secret (defaults to dev value)
+- `PORT` — Port for each service (auto-assigned)
+- `BASE_PATH` — URL prefix for each service (auto-assigned)

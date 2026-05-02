@@ -1,8 +1,24 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
+import authRouter from "./auth";
+import apiKeysRouter from "./apiKeys";
+import firewallRouter from "./firewall";
+import logsRouter from "./logs";
+import rulesRouter from "./rules";
+import statsRouter from "./stats";
+import certificatesRouter from "./certificates";
+import settingsRouter from "./settings";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(authRouter);
+router.use(apiKeysRouter);
+router.use(firewallRouter);
+router.use(logsRouter);
+router.use(rulesRouter);
+router.use(statsRouter);
+router.use(certificatesRouter);
+router.use(settingsRouter);
 
 export default router;

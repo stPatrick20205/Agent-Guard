@@ -1,22 +1,35 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AgentGuard API — safety, monitoring, and control layer for AI-powered apps
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: api-keys
+    description: API key management
+  - name: firewall
+    description: Firewall execution endpoint
+  - name: logs
+    description: Action logs
+  - name: rules
+    description: Security rules
+  - name: stats
+    description: Dashboard statistics
+  - name: certificates
+    description: Verification certificates
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +37,351 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Create a new account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthCredentials"
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid input or email already taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Log in to an existing account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthCredentials"
+      responses:
+        "200":
+          description: Logged in successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Log out
+      responses:
+        "204":
+          description: Logged out
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api-keys:
+    get:
+      operationId: getApiKey
+      tags: [api-keys]
+      summary: Get current API key info
+      responses:
+        "200":
+          description: API key details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKey"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api-keys/regenerate:
+    post:
+      operationId: regenerateApiKey
+      tags: [api-keys]
+      summary: Regenerate API key (returns full key once)
+      responses:
+        "200":
+          description: New API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyRegenerated"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /firewall/execute:
+    post:
+      operationId: firewallExecute
+      tags: [firewall]
+      summary: Execute an action through the AgentGuard firewall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FirewallRequest"
+      responses:
+        "200":
+          description: Firewall decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FirewallResult"
+        "401":
+          description: Invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FirewallResult"
+
+  /logs:
+    get:
+      operationId: getLogs
+      tags: [logs]
+      summary: Get action logs for current workspace
+      parameters:
+        - name: decision
+          in: query
+          schema:
+            type: string
+            enum: [allow, block, review]
+        - name: riskLevel
+          in: query
+          schema:
+            type: string
+            enum: [low, medium, high, critical]
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Action logs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogsResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rules:
+    get:
+      operationId: getRules
+      tags: [rules]
+      summary: Get security rules for current workspace
+      responses:
+        "200":
+          description: Security rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rules"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateRules
+      tags: [rules]
+      summary: Update security rules
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RulesUpdate"
+      responses:
+        "200":
+          description: Updated rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rules"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /certificates/me:
+    get:
+      operationId: getMyCertificate
+      tags: [certificates]
+      summary: Get the current workspace certificate (if issued)
+      responses:
+        "200":
+          description: Certificate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certificate"
+        "404":
+          description: No certificate yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /certificates/public/{uid}:
+    get:
+      operationId: getPublicCertificate
+      tags: [certificates]
+      summary: Get a public certificate by UID (no auth required)
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public certificate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certificate"
+        "404":
+          description: Certificate not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [auth]
+      summary: Get workspace settings
+      responses:
+        "200":
+          description: Workspace settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceSettings"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateSettings
+      tags: [auth]
+      summary: Update workspace settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceSettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceSettings"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +389,272 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    AuthCredentials:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+      required: [email, password]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, email, createdAt]
+
+    Workspace:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        appName:
+          type: ["string", "null"]
+        emailAlertsEnabled:
+          type: boolean
+        failOpenOnError:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, appName, emailAlertsEnabled, failOpenOnError, createdAt]
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        workspace:
+          $ref: "#/components/schemas/Workspace"
+      required: [user, workspace]
+
+    ApiKey:
+      type: object
+      properties:
+        id:
+          type: integer
+        keyPreview:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: ["string", "null"]
+          format: date-time
+        active:
+          type: boolean
+      required: [id, keyPreview, createdAt, lastUsedAt, active]
+
+    ApiKeyRegenerated:
+      type: object
+      properties:
+        fullKey:
+          type: string
+        apiKey:
+          $ref: "#/components/schemas/ApiKey"
+      required: [fullKey, apiKey]
+
+    FirewallRequest:
+      type: object
+      properties:
+        apiKey:
+          type: string
+        action:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        agentId:
+          type: ["string", "null"]
+        appUserId:
+          type: ["string", "null"]
+        appName:
+          type: ["string", "null"]
+        riskContext:
+          type: object
+          additionalProperties: true
+      required: [apiKey, action, payload]
+
+    FirewallResult:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum: [allow, block, review]
+        riskLevel:
+          type: string
+          enum: [low, medium, high, critical]
+        reason:
+          type: string
+        logId:
+          type: ["integer", "null"]
+        promptInjectionDetected:
+          type: boolean
+      required: [decision, riskLevel, reason, logId, promptInjectionDetected]
+
+    ActionLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        appName:
+          type: ["string", "null"]
+        agentId:
+          type: ["string", "null"]
+        appUserId:
+          type: ["string", "null"]
+        action:
+          type: string
+        riskLevel:
+          type: string
+          enum: [low, medium, high, critical]
+        decision:
+          type: string
+          enum: [allow, block, review]
+        reason:
+          type: string
+        promptInjectionDetected:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, appName, agentId, appUserId, action, riskLevel, decision, reason, promptInjectionDetected, createdAt]
+
+    LogsResponse:
+      type: object
+      properties:
+        logs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActionLog"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [logs, total, page, limit]
+
+    Rules:
+      type: object
+      properties:
+        id:
+          type: integer
+        blockUnknownDomains:
+          type: boolean
+        blockBulkActions:
+          type: boolean
+        blockCrossUserAccess:
+          type: boolean
+        requireReviewHighRisk:
+          type: boolean
+        detectPromptInjection:
+          type: boolean
+        rateLimitActions:
+          type: boolean
+        blockSensitiveExfiltration:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, blockUnknownDomains, blockBulkActions, blockCrossUserAccess, requireReviewHighRisk, detectPromptInjection, rateLimitActions, blockSensitiveExfiltration, updatedAt]
+
+    RulesUpdate:
+      type: object
+      properties:
+        blockUnknownDomains:
+          type: boolean
+        blockBulkActions:
+          type: boolean
+        blockCrossUserAccess:
+          type: boolean
+        requireReviewHighRisk:
+          type: boolean
+        detectPromptInjection:
+          type: boolean
+        rateLimitActions:
+          type: boolean
+        blockSensitiveExfiltration:
+          type: boolean
+
+    Stats:
+      type: object
+      properties:
+        total:
+          type: integer
+        allowed:
+          type: integer
+        blocked:
+          type: integer
+        review:
+          type: integer
+        promptInjectionWarnings:
+          type: integer
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActionLog"
+      required: [total, allowed, blocked, review, promptInjectionWarnings, recentActivity]
+
+    Certificate:
+      type: object
+      properties:
+        id:
+          type: integer
+        uid:
+          type: string
+        appName:
+          type: string
+        issuedAt:
+          type: string
+          format: date-time
+        workspaceId:
+          type: integer
+      required: [id, uid, appName, issuedAt, workspaceId]
+
+    WorkspaceSettings:
+      type: object
+      properties:
+        workspaceName:
+          type: string
+        appName:
+          type: ["string", "null"]
+        email:
+          type: string
+        emailAlertsEnabled:
+          type: boolean
+        failOpenOnError:
+          type: boolean
+      required: [workspaceName, appName, email, emailAlertsEnabled, failOpenOnError]
+
+    WorkspaceSettingsUpdate:
+      type: object
+      properties:
+        workspaceName:
+          type: string
+        appName:
+          type: string
+        emailAlertsEnabled:
+          type: boolean
+        failOpenOnError:
+          type: boolean

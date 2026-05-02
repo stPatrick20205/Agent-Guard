@@ -1,0 +1,27 @@
+The video features Replit CTO Luis Héctor Chávez explaining how Replit secures its platform for "vibecoders"—non-technical builders using AI to generate code. **Replit's philosophy is "secure by default," abstracting complex infrastructure away from the user** [1, 2]. 
+
+Because Replit controls the entire stack, they can embed security deeply [3, 4]. Key platform protections include:
+*   **Infrastructure & Sandboxing:** Replit isolates every application, meaning even free-tier projects run in dedicated spaces without sharing compute resources [5, 6]. They are transitioning from Linux containers to microVMs to provide even stricter security boundaries [7, 8].
+*   **Database & Deployment Safety:** Users get separate development and production databases. When code is pushed, Replit tests migrations in dev first and allows instant rollbacks if something breaks [4, 9-11].
+*   **Web Application Firewalls (WAF):** Built-in firewalls automatically block obvious malware, DDoS attacks, and known framework vulnerabilities [12, 13].
+*   **Dependency Scanning:** To prevent supply chain attacks (where hackers inject malware into common code libraries), Replit uses a package manager that refuses to install libraries less than three days old, providing a crucial cooling-off period [14, 15]. 
+
+However, **security is a "shared responsibility model"** [16]. Chávez repeatedly emphasizes the two main rules that vibecoders must follow:
+1.  **Never paste API keys or passwords into the AI chat:** Users must input these into a secure secrets manager so the agent can securely proxy them without ever "seeing" the raw keys [2, 17-19].
+2.  **Explicitly define access control:** The AI does not inherently know your business logic [20]. Users must tell the agent exactly who is allowed to view or edit specific data (e.g., "only paid users can view this page") so the agent can build proper row-level protections [1, 19, 21].
+
+### Gaps in the Market for Vibecoder Security Products
+
+Based on the challenges outlined in the discussion, here are the most significant gaps you could target when building a security product for vibecoders:
+
+**1. Automated Access Control and Logic Translators**
+Vibecoders often fail to understand concepts like "row-level security" or role-based logic bugs [22, 23]. Because the AI requires explicit instructions to secure data, there is a major gap for a product that helps non-technical users visually or conversationally map out their user roles (e.g., Admin, Free User, Paid Subscriber) [20, 21]. Your tool could automatically generate the strict security prompts necessary to force the AI to implement foolproof access controls.
+
+**2. Prompt Injection Defense Mechanisms**
+AI agents are highly vulnerable to prompt injections—where untrusted data (like a malicious web search result) tricks the underlying LLM into executing dangerous commands, such as wiping a database [24, 25]. There is a need for tools that sit between the AI and external inputs, strictly isolating the agent's baseline parameters from malicious user instructions [25-27]. 
+
+**3. "Kid with a Wallet" Permission Systems for Agents**
+Currently, agents can accidentally destroy projects if given too much power [28, 29]. Chávez notes a gap in the market for giving AI temporary, "least-privilege" access [30, 31]. Your product could act as a strict permission gateway, granting an AI read-only access or a 10-minute window to complete a specific task, rather than requiring the user to give the AI perpetual, god-level access to their entire environment [30, 31]. 
+
+**4. Threat Modeling for Non-Technical Builders**
+Vibecoders lack the vocabulary to spot "unknown unknowns" or ask the AI the right security questions [32, 33]. There is an opportunity for a tool that acts as a security consultant for vibecoders. By asking the builder simple, plain-English questions about their business plan, your product could automatically generate a structured "threat model" that the AI coding agent can then use to proactively scan for and patch vulnerabilities [34, 35].

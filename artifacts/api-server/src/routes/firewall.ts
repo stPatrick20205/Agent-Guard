@@ -1,0 +1,174 @@
+import { Router, type IRouter } from "express";
+import { db, apiKeysTable, actionLogsTable, rulesTable, workspacesTable } from "@workspace/db";
+import { FirewallExecuteBody } from "@workspace/api-zod";
+import { eq } from "drizzle-orm";
+import bcrypt from "bcryptjs";
+import { runFirewall } from "../lib/firewall";
+import { requireAuth } from "../middlewares/requireAuth";
+import "../lib/sessionTypes";
+
+const router: IRouter = Router();
+
+router.post("/firewall/execute", async (req, res): Promise<void> => {
+  const parsed = FirewallExecuteBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { apiKey, action, payload, agentId, appUserId, appName, riskContext } = parsed.data;
+
+  const keys = await db
+    .select()
+    .from(apiKeysTable)
+    .where(eq(apiKeysTable.active, true));
+
+  let matchedKey: typeof keys[0] | null = null;
+  for (const k of keys) {
+    const valid = await bcrypt.compare(apiKey, k.keyHash);
+    if (valid) {
+      matchedKey = k;
+      break;
+    }
+  }
+
+  if (!matchedKey) {
+    res.status(401).json({ error: "Invalid API key" });
+    return;
+  }
+
+  const workspaceId = matchedKey.workspaceId;
+
+  await db
+    .update(apiKeysTable)
+    .set({ lastUsedAt: new Date() })
+    .where(eq(apiKeysTable.id, matchedKey.id));
+
+  const [rules] = await db.select().from(rulesTable).where(eq(rulesTable.workspaceId, workspaceId));
+  const [workspace] = await db.select().from(workspacesTable).where(eq(workspacesTable.id, workspaceId));
+
+  const activeRules = rules ?? {
+    blockUnknownDomains: true,
+    blockBulkActions: true,
+    blockCrossUserAccess: true,
+    requireReviewHighRisk: true,
+    detectPromptInjection: true,
+    rateLimitActions: true,
+    blockSensitiveExfiltration: true,
+  };
+
+  const result = runFirewall({
+    action,
+    payload: payload as Record<string, unknown>,
+    agentId: agentId ?? null,
+    appUserId: appUserId ?? null,
+    appName: appName ?? workspace?.appName ?? null,
+    riskContext: riskContext as Record<string, unknown> | undefined,
+    rules: {
+      blockUnknownDomains: activeRules.blockUnknownDomains,
+      blockBulkActions: activeRules.blockBulkActions,
+      blockCrossUserAccess: activeRules.blockCrossUserAccess,
+      requireReviewHighRisk: activeRules.requireReviewHighRisk,
+      detectPromptInjection: activeRules.detectPromptInjection,
+      rateLimitActions: activeRules.rateLimitActions,
+      blockSensitiveExfiltration: activeRules.blockSensitiveExfiltration,
+    },
+  });
+
+  const [log] = await db.insert(actionLogsTable).values({
+    workspaceId,
+    apiKeyId: matchedKey.id,
+    appName: appName ?? workspace?.appName ?? null,
+    agentId: agentId ?? null,
+    appUserId: appUserId ?? null,
+    action,
+    payloadJson: payload,
+    riskLevel: result.riskLevel,
+    decision: result.decision,
+    reason: result.reason,
+    promptInjectionDetected: result.promptInjectionDetected,
+  }).returning();
+
+  res.json({
+    decision: result.decision,
+    riskLevel: result.riskLevel,
+    reason: result.reason,
+    logId: log?.id ?? null,
+    promptInjectionDetected: result.promptInjectionDetected,
+  });
+});
+
+router.post("/firewall/demo", requireAuth, async (req, res): Promise<void> => {
+  const { action, payload, agentId, appUserId } = req.body as {
+    action: string;
+    payload: Record<string, unknown>;
+    agentId?: string;
+    appUserId?: string;
+  };
+
+  if (!action || !payload) {
+    res.status(400).json({ error: "action and payload are required" });
+    return;
+  }
+
+  const workspaceId = req.session.workspaceId!;
+
+  const [apiKey] = await db
+    .select()
+    .from(apiKeysTable)
+    .where(eq(apiKeysTable.workspaceId, workspaceId));
+
+  const [rules] = await db.select().from(rulesTable).where(eq(rulesTable.workspaceId, workspaceId));
+  const [workspace] = await db.select().from(workspacesTable).where(eq(workspacesTable.id, workspaceId));
+
+  const activeRules = rules ?? {
+    blockUnknownDomains: true,
+    blockBulkActions: true,
+    blockCrossUserAccess: true,
+    requireReviewHighRisk: true,
+    detectPromptInjection: true,
+    rateLimitActions: true,
+    blockSensitiveExfiltration: true,
+  };
+
+  const result = runFirewall({
+    action,
+    payload,
+    agentId: agentId ?? null,
+    appUserId: appUserId ?? null,
+    appName: workspace?.appName ?? "dashboard-demo",
+    rules: {
+      blockUnknownDomains: activeRules.blockUnknownDomains,
+      blockBulkActions: activeRules.blockBulkActions,
+      blockCrossUserAccess: activeRules.blockCrossUserAccess,
+      requireReviewHighRisk: activeRules.requireReviewHighRisk,
+      detectPromptInjection: activeRules.detectPromptInjection,
+      rateLimitActions: activeRules.rateLimitActions,
+      blockSensitiveExfiltration: activeRules.blockSensitiveExfiltration,
+    },
+  });
+
+  const [log] = await db.insert(actionLogsTable).values({
+    workspaceId,
+    apiKeyId: apiKey?.id ?? null,
+    appName: workspace?.appName ?? "dashboard-demo",
+    agentId: agentId ?? null,
+    appUserId: appUserId ?? null,
+    action,
+    payloadJson: payload,
+    riskLevel: result.riskLevel,
+    decision: result.decision,
+    reason: result.reason,
+    promptInjectionDetected: result.promptInjectionDetected,
+  }).returning();
+
+  res.json({
+    decision: result.decision,
+    riskLevel: result.riskLevel,
+    reason: result.reason,
+    logId: log?.id ?? null,
+    promptInjectionDetected: result.promptInjectionDetected,
+  });
+});
+
+export default router;
