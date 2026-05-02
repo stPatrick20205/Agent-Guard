@@ -77,7 +77,9 @@ export default function Home() {
       <header className="fixed top-0 w-full z-50 border-b border-white/5 bg-background/90 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2.5 font-bold text-lg">
-            <img src="/logos/agentguard-logo-nobg.png" alt="AgentGuard" className="h-8 w-8 object-contain" />
+            <div className="h-9 w-9 rounded-xl overflow-hidden border border-white/10 flex-shrink-0" style={{ background: "hsl(220,20%,12%)" }}>
+              <img src="/logos/agentguard-logo-nav.png" alt="AgentGuard" className="h-full w-full object-cover scale-110" />
+            </div>
             <span>AgentGuard</span>
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">

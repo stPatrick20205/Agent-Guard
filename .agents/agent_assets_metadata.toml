@@ -48,6 +48,12 @@ uri = "file://attached_assets/generated_images/agentguard-logo-v4.png"
 type = "image"
 title = "generated_image"
 
+[[generated]]
+id = "EDNHC2IdpO5iQtoaCj25R"
+uri = "file://artifacts/agentguard/public/logos/agentguard-logo-fresh.png"
+type = "image"
+title = "agentguard-angel-logo-bright"
+
 [[outputs]]
 id = "72j6ykqhb8k1qfX0ocnjA"
 uri = "file://attached_assets/generated_images/agentguard-logo.png"
