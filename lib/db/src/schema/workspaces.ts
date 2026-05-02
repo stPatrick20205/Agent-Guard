@@ -7,6 +7,7 @@ export const workspacesTable = pgTable("workspaces", {
   userId: integer("user_id").notNull(),
   name: text("name").notNull(),
   appName: text("app_name"),
+  appCategory: text("app_category"),
   emailAlertsEnabled: boolean("email_alerts_enabled").notNull().default(true),
   failOpenOnError: boolean("fail_open_on_error").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

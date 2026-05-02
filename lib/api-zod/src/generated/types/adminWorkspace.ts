@@ -11,6 +11,8 @@ export interface AdminWorkspace {
   workspaceName: string;
   /** @nullable */
   appName: string | null;
+  /** @nullable */
+  appCategory: string | null;
   ownerEmail: string;
   isAdmin: boolean;
   totalCalls: number;

@@ -6,7 +6,7 @@ import {
   actionLogsTable,
   apiKeysTable,
 } from "@workspace/db";
-import { count, desc, eq, gt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import "../lib/sessionTypes";
 
@@ -153,6 +153,7 @@ router.get("/admin/workspaces", requireAdmin, async (_req, res): Promise<void> =
       workspaceId: workspacesTable.id,
       workspaceName: workspacesTable.name,
       appName: workspacesTable.appName,
+      appCategory: workspacesTable.appCategory,
       createdAt: workspacesTable.createdAt,
       userId: usersTable.id,
       email: usersTable.email,
@@ -173,12 +174,62 @@ router.get("/admin/workspaces", requireAdmin, async (_req, res): Promise<void> =
       workspaceId: r.workspaceId,
       workspaceName: r.workspaceName,
       appName: r.appName,
+      appCategory: r.appCategory,
       ownerEmail: r.email ?? "(unknown)",
       isAdmin: r.isAdmin ?? false,
       totalCalls: Number(r.totalCalls ?? 0),
       blockedCalls: Number(r.blockedCalls ?? 0),
       lastActivityAt: r.lastActivityAt,
       createdAt: r.createdAt,
+    })),
+  });
+});
+
+router.get("/admin/breakdown", requireAdmin, async (_req, res): Promise<void> => {
+  // By category — across workspaces, joined with action counts
+  const byCategoryRows = await db
+    .select({
+      category: workspacesTable.appCategory,
+      workspaces: sql<number>`count(distinct ${workspacesTable.id})`.as("workspaces"),
+      calls: sql<number>`count(${actionLogsTable.id})`.as("calls"),
+      blocks: sql<number>`sum(case when ${actionLogsTable.decision} = 'block' then 1 else 0 end)`.as("blocks"),
+    })
+    .from(workspacesTable)
+    .leftJoin(actionLogsTable, eq(actionLogsTable.workspaceId, workspacesTable.id))
+    .where(isNotNull(workspacesTable.appCategory))
+    .groupBy(workspacesTable.appCategory)
+    .orderBy(desc(sql`count(${actionLogsTable.id})`));
+
+  // By app — group by app_name from action_logs (falls back to workspace.app_name)
+  const byAppRows = await db
+    .select({
+      appName: sql<string>`coalesce(${actionLogsTable.appName}, ${workspacesTable.appName}, '(unnamed)')`.as("app_name"),
+      category: workspacesTable.appCategory,
+      workspaces: sql<number>`count(distinct ${workspacesTable.id})`.as("workspaces"),
+      calls: sql<number>`count(${actionLogsTable.id})`.as("calls"),
+      blocks: sql<number>`sum(case when ${actionLogsTable.decision} = 'block' then 1 else 0 end)`.as("blocks"),
+      lastActivityAt: sql<Date | null>`max(${actionLogsTable.createdAt})`.as("last_activity_at"),
+    })
+    .from(actionLogsTable)
+    .leftJoin(workspacesTable, eq(actionLogsTable.workspaceId, workspacesTable.id))
+    .groupBy(sql`coalesce(${actionLogsTable.appName}, ${workspacesTable.appName}, '(unnamed)')`, workspacesTable.appCategory)
+    .orderBy(desc(sql`count(${actionLogsTable.id})`))
+    .limit(20);
+
+  res.json({
+    byCategory: byCategoryRows.map((r) => ({
+      category: r.category ?? "uncategorized",
+      workspaces: Number(r.workspaces ?? 0),
+      calls: Number(r.calls ?? 0),
+      blocks: Number(r.blocks ?? 0),
+    })),
+    byApp: byAppRows.map((r) => ({
+      appName: r.appName,
+      category: r.category ?? null,
+      workspaces: Number(r.workspaces ?? 0),
+      calls: Number(r.calls ?? 0),
+      blocks: Number(r.blocks ?? 0),
+      lastActivityAt: r.lastActivityAt,
     })),
   });
 });

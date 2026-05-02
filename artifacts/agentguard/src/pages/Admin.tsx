@@ -2,9 +2,23 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Users, Building2, Activity, Ban, ShieldAlert, TrendingUp,
-  Loader2, UserPlus, Clock, Zap, Crown, ChevronRight,
+  Loader2, UserPlus, Clock, Zap, Crown, ChevronRight, Boxes, AppWindow,
 } from "lucide-react";
-import { useGetMe, useGetAdminStats, useGetAdminRecentEvents, useGetAdminWorkspaces } from "@workspace/api-client-react";
+import { useGetMe, useGetAdminStats, useGetAdminRecentEvents, useGetAdminWorkspaces, useGetAdminBreakdown } from "@workspace/api-client-react";
+
+const CATEGORY_META: Record<string, { label: string; accent: string; icon: string }> = {
+  support: { label: "Customer Support", accent: "214 85% 60%", icon: "🎧" },
+  coding: { label: "Coding & DevTools", accent: "257 55% 65%", icon: "⌨️" },
+  email: { label: "Email & Outreach", accent: "0 84% 65%", icon: "✉️" },
+  data: { label: "Data & Analytics", accent: "142 71% 55%", icon: "📊" },
+  content: { label: "Content & Writing", accent: "45 93% 60%", icon: "✍️" },
+  automation: { label: "Automation", accent: "28 91% 60%", icon: "⚡" },
+  general: { label: "General Purpose", accent: "215 16% 60%", icon: "🛡" },
+  uncategorized: { label: "Uncategorized", accent: "215 10% 40%", icon: "•" },
+};
+function catMeta(c: string) {
+  return CATEGORY_META[c] ?? { label: c, accent: "215 16% 50%", icon: "•" };
+}
 import { useLocation } from "wouter";
 
 function formatRelativeTime(iso: string | Date | null) {
@@ -58,6 +72,10 @@ export default function Admin() {
   const { data: workspaces } = useGetAdminWorkspaces({
     query: { refetchInterval: 15000, queryKey: ["/api/admin/workspaces"] as const },
   });
+  const { data: breakdown } = useGetAdminBreakdown({
+    query: { refetchInterval: 10000, queryKey: ["/api/admin/breakdown"] as const },
+  });
+  const maxCategoryCalls = Math.max(1, ...(breakdown?.byCategory?.map((c) => c.calls) ?? [1]));
 
   // Forbid non-admins
   useEffect(() => {
@@ -276,6 +294,130 @@ export default function Admin() {
         </div>
       )}
 
+      {/* By Category + Top Apps */}
+      <div className="grid lg:grid-cols-2 gap-5">
+        {/* By Category */}
+        <div className="rounded-2xl overflow-hidden"
+          style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 14%)" }}>
+          <div className="px-5 py-4 flex items-center justify-between"
+            style={{ borderBottom: "1px solid hsl(240 15% 12%)" }}>
+            <div className="flex items-center gap-2.5">
+              <div className="h-8 w-8 rounded-lg flex items-center justify-center"
+                style={{ background: "hsl(257 55% 57% / 0.12)", border: "1px solid hsl(257 55% 57% / 0.25)" }}>
+                <Boxes className="h-4 w-4" style={{ color: "hsl(257 55% 70%)" }} />
+              </div>
+              <div>
+                <div className="font-semibold text-sm text-white">By Agent Category</div>
+                <div className="text-xs" style={{ color: "hsl(215 16% 45%)" }}>What kinds of AI apps run on AgentGuard</div>
+              </div>
+            </div>
+          </div>
+          <div className="p-5 space-y-3">
+            {breakdown?.byCategory?.length ? breakdown.byCategory.map((c, i) => {
+              const meta = catMeta(c.category);
+              const pct = (c.calls / maxCategoryCalls) * 100;
+              return (
+                <motion.div key={c.category}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.04 }}>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base leading-none">{meta.icon}</span>
+                      <span className="text-sm font-medium text-white">{meta.label}</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded font-mono"
+                        style={{ background: `hsl(${meta.accent} / 0.10)`, color: `hsl(${meta.accent})`, border: `1px solid hsl(${meta.accent} / 0.25)` }}>
+                        {c.workspaces} {c.workspaces === 1 ? "ws" : "ws"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
+                      <span style={{ color: "hsl(215 16% 60%)" }}>{c.calls.toLocaleString()} calls</span>
+                      {c.blocks > 0 && (
+                        <span style={{ color: "hsl(0 84% 65%)" }}>{c.blocks} blocked</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="h-2 rounded-full overflow-hidden" style={{ background: "hsl(240 15% 11%)" }}>
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                      transition={{ duration: 0.6, delay: i * 0.04 }}
+                      className="h-full"
+                      style={{ background: `linear-gradient(90deg, hsl(${meta.accent}) 0%, hsl(${meta.accent} / 0.5) 100%)` }}
+                    />
+                  </div>
+                </motion.div>
+              );
+            }) : (
+              <div className="text-center py-8 text-sm" style={{ color: "hsl(215 16% 40%)" }}>
+                No categorized workspaces yet
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Top Apps */}
+        <div className="rounded-2xl overflow-hidden"
+          style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 14%)" }}>
+          <div className="px-5 py-4 flex items-center justify-between"
+            style={{ borderBottom: "1px solid hsl(240 15% 12%)" }}>
+            <div className="flex items-center gap-2.5">
+              <div className="h-8 w-8 rounded-lg flex items-center justify-center"
+                style={{ background: "hsl(28 91% 58% / 0.12)", border: "1px solid hsl(28 91% 58% / 0.25)" }}>
+                <AppWindow className="h-4 w-4" style={{ color: "hsl(28 91% 60%)" }} />
+              </div>
+              <div>
+                <div className="font-semibold text-sm text-white">Top Apps</div>
+                <div className="text-xs" style={{ color: "hsl(215 16% 45%)" }}>Most active apps across the platform</div>
+              </div>
+            </div>
+          </div>
+          <div className="max-h-[420px] overflow-y-auto">
+            {breakdown?.byApp?.length ? (
+              <ul>
+                {breakdown.byApp.map((a, i) => {
+                  const meta = catMeta(a.category ?? "uncategorized");
+                  return (
+                    <motion.li key={`${a.appName}-${i}`}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: i * 0.02 }}
+                      className="px-5 py-3 flex items-center justify-between gap-3"
+                      style={{ borderBottom: "1px solid hsl(240 15% 10%)" }}>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm leading-none">{meta.icon}</span>
+                          <span className="font-medium text-white truncate">{a.appName}</span>
+                        </div>
+                        <div className="text-[11px] mt-0.5 flex items-center gap-2" style={{ color: "hsl(215 16% 45%)" }}>
+                          <span style={{ color: `hsl(${meta.accent})` }}>{meta.label}</span>
+                          <span>·</span>
+                          <span>last call {formatRelativeTime(a.lastActivityAt)}</span>
+                        </div>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <div className="text-sm font-mono tabular-nums text-white">
+                          {a.calls.toLocaleString()}
+                        </div>
+                        {a.blocks > 0 && (
+                          <div className="text-[11px] font-mono tabular-nums" style={{ color: "hsl(0 84% 65%)" }}>
+                            {a.blocks} blocked
+                          </div>
+                        )}
+                      </div>
+                    </motion.li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="text-center py-10 text-sm" style={{ color: "hsl(215 16% 40%)" }}>
+                No app activity yet
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* All workspaces */}
       <div className="rounded-2xl overflow-hidden"
         style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 14%)" }}>
@@ -312,6 +454,15 @@ export default function Admin() {
                       {w.isAdmin && (
                         <Crown className="h-3 w-3" style={{ color: "hsl(28 91% 60%)" }} />
                       )}
+                      {w.appCategory && (() => {
+                        const m = catMeta(w.appCategory);
+                        return (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-medium"
+                            style={{ background: `hsl(${m.accent} / 0.10)`, color: `hsl(${m.accent})`, border: `1px solid hsl(${m.accent} / 0.25)` }}>
+                            {m.icon} {m.label}
+                          </span>
+                        );
+                      })()}
                     </div>
                     {w.appName && (
                       <div className="text-xs" style={{ color: "hsl(215 16% 45%)" }}>{w.appName}</div>

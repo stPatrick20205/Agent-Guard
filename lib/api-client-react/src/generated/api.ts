@@ -18,6 +18,7 @@ import type {
 
 import type {
   ActionLog,
+  AdminBreakdownResponse,
   AdminRecentEvents,
   AdminStats,
   AdminWorkspacesResponse,
@@ -1376,6 +1377,81 @@ export function useGetAdminRecentEvents<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetAdminRecentEventsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Platform breakdown by app category and by app name
+ */
+export const getGetAdminBreakdownUrl = () => {
+  return `/api/admin/breakdown`;
+};
+
+export const getAdminBreakdown = async (
+  options?: RequestInit,
+): Promise<AdminBreakdownResponse> => {
+  return customFetch<AdminBreakdownResponse>(getGetAdminBreakdownUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAdminBreakdownQueryKey = () => {
+  return [`/api/admin/breakdown`] as const;
+};
+
+export const getGetAdminBreakdownQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAdminBreakdown>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminBreakdown>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAdminBreakdownQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAdminBreakdown>>
+  > = ({ signal }) => getAdminBreakdown({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminBreakdown>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAdminBreakdownQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAdminBreakdown>>
+>;
+export type GetAdminBreakdownQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Platform breakdown by app category and by app name
+ */
+
+export function useGetAdminBreakdown<
+  TData = Awaited<ReturnType<typeof getAdminBreakdown>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminBreakdown>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAdminBreakdownQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

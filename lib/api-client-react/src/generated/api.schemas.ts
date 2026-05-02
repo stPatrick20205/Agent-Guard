@@ -278,6 +278,8 @@ export interface AdminWorkspace {
   workspaceName: string;
   /** @nullable */
   appName: string | null;
+  /** @nullable */
+  appCategory: string | null;
   ownerEmail: string;
   isAdmin: boolean;
   totalCalls: number;
@@ -285,6 +287,29 @@ export interface AdminWorkspace {
   /** @nullable */
   lastActivityAt: string | null;
   createdAt: string;
+}
+
+export interface AdminCategoryBreakdown {
+  category: string;
+  workspaces: number;
+  calls: number;
+  blocks: number;
+}
+
+export interface AdminAppBreakdown {
+  appName: string;
+  /** @nullable */
+  category: string | null;
+  workspaces: number;
+  calls: number;
+  blocks: number;
+  /** @nullable */
+  lastActivityAt: string | null;
+}
+
+export interface AdminBreakdownResponse {
+  byCategory: AdminCategoryBreakdown[];
+  byApp: AdminAppBreakdown[];
 }
 
 export interface AdminWorkspacesResponse {

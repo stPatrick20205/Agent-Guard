@@ -325,6 +325,30 @@ export const GetAdminRecentEventsResponse = zod.object({
 });
 
 /**
+ * @summary Platform breakdown by app category and by app name
+ */
+export const GetAdminBreakdownResponse = zod.object({
+  byCategory: zod.array(
+    zod.object({
+      category: zod.string(),
+      workspaces: zod.number(),
+      calls: zod.number(),
+      blocks: zod.number(),
+    }),
+  ),
+  byApp: zod.array(
+    zod.object({
+      appName: zod.string(),
+      category: zod.string().nullable(),
+      workspaces: zod.number(),
+      calls: zod.number(),
+      blocks: zod.number(),
+      lastActivityAt: zod.coerce.date().nullable(),
+    }),
+  ),
+});
+
+/**
  * @summary List all workspaces with usage stats
  */
 export const GetAdminWorkspacesResponse = zod.object({
@@ -333,6 +357,7 @@ export const GetAdminWorkspacesResponse = zod.object({
       workspaceId: zod.number(),
       workspaceName: zod.string(),
       appName: zod.string().nullable(),
+      appCategory: zod.string().nullable(),
       ownerEmail: zod.string(),
       isAdmin: zod.boolean(),
       totalCalls: zod.number(),
