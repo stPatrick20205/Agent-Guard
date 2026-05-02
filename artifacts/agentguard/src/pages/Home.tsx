@@ -103,16 +103,14 @@ export default function Home() {
           {/* Grid background */}
           <div className="absolute inset-0 bg-grid opacity-30" />
 
-          {/* Sunset sky gradient — sampled from the reference sky photo */}
-          {/* Layer 1: horizon fire — deep burnt orange, bottom-centre */}
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[900px] h-[380px] rounded-full blur-[120px] pointer-events-none"
-            style={{ background: "radial-gradient(ellipse, hsl(22 88% 52% / 0.28) 0%, transparent 70%)" }} />
-          {/* Layer 2: coral-pink cloud wisps — mid, slightly right */}
-          <div className="absolute bottom-[18%] left-[55%] -translate-x-1/2 w-[600px] h-[280px] rounded-full blur-[100px] pointer-events-none"
-            style={{ background: "radial-gradient(ellipse, hsl(345 55% 68% / 0.14) 0%, transparent 70%)" }} />
-          {/* Layer 3: Replit blue — upper sky, cool counterpoint to orange horizon */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[340px] rounded-full blur-[130px] pointer-events-none"
-            style={{ background: "radial-gradient(ellipse, hsl(214 85% 58% / 0.09) 0%, transparent 70%)" }} />
+          {/* Orange + Blue dual glow — bottom-left warm, top-right cool */}
+          <div className="absolute -bottom-20 -left-20 w-[700px] h-[500px] rounded-full blur-[130px] pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, hsl(22 88% 52% / 0.32) 0%, transparent 65%)" }} />
+          <div className="absolute -top-20 -right-20 w-[700px] h-[500px] rounded-full blur-[130px] pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, hsl(214 85% 58% / 0.22) 0%, transparent 65%)" }} />
+          {/* Centre blend */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[300px] rounded-full blur-[100px] pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, hsl(345 55% 60% / 0.08) 0%, transparent 70%)" }} />
 
           <div className="relative max-w-6xl mx-auto px-6 py-24 grid lg:grid-cols-2 gap-16 items-center w-full">
             {/* Left: copy */}
@@ -131,7 +129,12 @@ export default function Home() {
                 className="text-5xl lg:text-6xl font-black tracking-tight leading-[1.05] mb-6"
               >
                 Your AI agent<br />is powerful.<br />
-                <span className="text-primary">Is it safe?</span>
+                <span style={{
+                  background: "linear-gradient(90deg, hsl(22,88%,52%) 0%, hsl(214,85%,62%) 100%)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  backgroundClip: "text"
+                }}>Is it safe?</span>
               </motion.h1>
 
               <motion.p
@@ -153,7 +156,8 @@ export default function Home() {
                 <Button size="lg" asChild className="h-11 px-7 text-sm font-semibold shadow-lg shadow-primary/25 glow-orange">
                   <Link href="/signup">Start protecting my app <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
-                <Button size="lg" variant="outline" asChild className="h-11 px-7 text-sm">
+                <Button size="lg" variant="outline" asChild className="h-11 px-7 text-sm border-blue-500/40 text-blue-400 hover:bg-blue-500/10 hover:border-blue-500/60 hover:text-blue-300 transition-all"
+                  style={{ boxShadow: "0 0 18px hsl(214 85% 58% / 0.15)" }}>
                   <a href="#how-it-works">See how it works</a>
                 </Button>
               </motion.div>
@@ -164,9 +168,13 @@ export default function Home() {
                 transition={{ delay: 0.4 }}
                 className="flex items-center gap-6 mt-10 text-xs text-muted-foreground"
               >
-                {["No credit card", "2-minute setup", "Works with any LLM"].map(t => (
+                {[
+                  { t: "No credit card", c: "text-primary" },
+                  { t: "2-minute setup", c: "text-blue-400" },
+                  { t: "Works with any LLM", c: "text-primary" },
+                ].map(({ t, c }) => (
                   <span key={t} className="flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />{t}
+                    <CheckCircle2 className={`h-3.5 w-3.5 ${c}`} />{t}
                   </span>
                 ))}
               </motion.div>
@@ -179,7 +187,12 @@ export default function Home() {
               transition={{ duration: 0.7, delay: 0.2 }}
               className="animate-float"
             >
-              <div className="rounded-2xl border border-white/10 bg-[#0b0d12] shadow-2xl overflow-hidden">
+              {/* Gradient border wrapper: orange bottom-left → blue top-right */}
+              <div className="p-[1px] rounded-2xl shadow-2xl" style={{
+                background: "linear-gradient(135deg, hsl(22,88%,52%) 0%, hsl(214,85%,58%) 100%)",
+                boxShadow: "0 0 40px hsl(22 88% 52% / 0.2), 0 0 80px hsl(214 85% 58% / 0.12)"
+              }}>
+              <div className="rounded-2xl bg-[#0b0d12] overflow-hidden">
                 {/* Terminal header */}
                 <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-white/[0.02]">
                   <div className="flex items-center gap-2">
@@ -226,6 +239,7 @@ export default function Home() {
                   </div>
                 </div>
               </div>
+              </div>{/* end gradient border wrapper */}
             </motion.div>
           </div>
         </section>
@@ -249,15 +263,17 @@ export default function Home() {
             <div className="space-y-2 max-w-2xl mx-auto">
               {REPLIT_LAYERS.map((layer, i) => (
                 <FadeIn key={layer.label} delay={i * 0.08}>
-                  <div className="flex items-center gap-4 p-4 rounded-xl border border-emerald-500/15 bg-emerald-500/5 hover:bg-emerald-500/8 transition-colors">
-                    <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-                      <layer.icon className="h-4 w-4 text-emerald-400" />
+                  <div className="flex items-center gap-4 p-4 rounded-xl border transition-colors"
+                    style={{ borderColor: "hsl(214 85% 58% / 0.2)", background: "hsl(214 85% 58% / 0.05)" }}>
+                    <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                      style={{ background: "hsl(214 85% 58% / 0.12)" }}>
+                      <layer.icon className="h-4 w-4 text-blue-400" />
                     </div>
                     <div className="flex-1">
                       <div className="text-sm font-semibold">{layer.label}</div>
                       <div className="text-xs text-muted-foreground mt-0.5">{layer.desc}</div>
                     </div>
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400 flex-shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-blue-400 flex-shrink-0" />
                   </div>
                 </FadeIn>
               ))}
