@@ -1,19 +1,64 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Shield, Activity, Ban, Eye, Zap, ChevronRight, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
+import {
+  Activity, Ban, Zap, Loader2, CheckCircle2,
+  AlertTriangle, ChevronRight, Clock, BarChart2, Timer
+} from "lucide-react";
 import { useGetStats, useGetMe, type ActionLog } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 
-function decisionBadge(decision: ActionLog["decision"]) {
-  if (decision === "allow") return <span className="px-2 py-0.5 rounded text-xs font-bold font-mono" style={{ background: "hsl(214 85% 58% / 0.15)", color: "hsl(214 85% 65%)" }}>ALLOW</span>;
-  if (decision === "block") return <span className="px-2 py-0.5 rounded text-xs font-bold bg-red-500/15 text-red-400 font-mono">BLOCK</span>;
-  return <span className="px-2 py-0.5 rounded text-xs font-bold bg-orange-500/15 text-orange-400 font-mono">REVIEW</span>;
+function DecisionBadge({ decision }: { decision: ActionLog["decision"] }) {
+  if (decision === "allow")
+    return <span className="badge-allow inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold font-mono tracking-wide">ALLOW</span>;
+  if (decision === "block")
+    return <span className="badge-block inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold font-mono tracking-wide">BLOCK</span>;
+  return <span className="badge-review inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold font-mono tracking-wide">REVIEW</span>;
 }
 
-function riskDot(risk: ActionLog["riskLevel"]) {
-  const colors: Record<string, string> = { low: "bg-[hsl(214,85%,60%)]", medium: "bg-orange-400", high: "bg-orange-500", critical: "bg-red-400" };
-  return <span className={`inline-block h-2 w-2 rounded-full ${colors[risk] ?? "bg-muted"}`} />;
+function RiskBadge({ risk }: { risk: ActionLog["riskLevel"] }) {
+  const styles: Record<string, { bg: string; text: string; border: string }> = {
+    low: { bg: "hsl(142 71% 45% / 0.10)", text: "hsl(142 71% 55%)", border: "hsl(142 71% 45% / 0.20)" },
+    medium: { bg: "hsl(45 93% 47% / 0.10)", text: "hsl(45 93% 60%)", border: "hsl(45 93% 47% / 0.20)" },
+    high: { bg: "hsl(28 91% 54% / 0.10)", text: "hsl(28 91% 65%)", border: "hsl(28 91% 54% / 0.20)" },
+    critical: { bg: "hsl(0 84% 60% / 0.10)", text: "hsl(0 84% 65%)", border: "hsl(0 84% 60% / 0.20)" },
+  };
+  const s = styles[risk] ?? styles.low;
+  return (
+    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono"
+      style={{ background: s.bg, color: s.text, border: `1px solid ${s.border}` }}>
+      {risk}
+    </span>
+  );
+}
+
+function Sparkline({ data, color }: { data: number[]; color: string }) {
+  const max = Math.max(...data, 1);
+  const min = Math.min(...data, 0);
+  const range = max - min || 1;
+  const w = 80, h = 28;
+  const step = w / (data.length - 1);
+  const pts = data.map((v, i) => `${i * step},${h - ((v - min) / range) * h}`).join(" ");
+  return (
+    <svg width={w} height={h} className="opacity-70">
+      <defs>
+        <linearGradient id={`grad-${color.replace(/[^a-z0-9]/gi, "")}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon
+        points={`0,${h} ${pts} ${(data.length - 1) * step},${h}`}
+        fill={`url(#grad-${color.replace(/[^a-z0-9]/gi, "")})`}
+      />
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.5"
+        strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function useSparkData(seed: number, length = 10) {
+  return Array.from({ length }, (_, i) => Math.max(0, Math.sin(i * 0.8 + seed) * 5 + seed * 0.3 + i * 0.5));
 }
 
 type FirewallResult = { decision: string; reason: string; riskLevel: string; promptInjectionDetected: boolean };
@@ -25,23 +70,59 @@ const DEMO_ATTACKS = [
   { label: "Safe Action", action: "db_query", payload: { query: "SELECT id, name FROM products WHERE active = true LIMIT 10" } },
 ];
 
-function StatCard({ label, value, sub, color, glow, icon: Icon, delay }: {
-  label: string; value: number | string; sub?: string; color: string; glow: string; icon: React.ElementType; delay: number;
+function StatCard({ label, value, sub, color, glowColor, icon: Icon, sparkColor, sparkSeed, delay }: {
+  label: string; value: number | string; sub?: string; color: string; glowColor: string; icon: React.ElementType;
+  sparkColor: string; sparkSeed: number; delay: number;
 }) {
+  const spark = useSparkData(sparkSeed);
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
-      <div className={`relative p-5 rounded-2xl border bg-card overflow-hidden ${color} ${glow} transition-shadow hover:shadow-lg`}>
-        <div className="absolute top-0 right-0 h-32 w-32 rounded-full opacity-5 -mr-8 -mt-8" style={{ background: "currentColor" }} />
+      <div className="relative p-5 rounded-2xl overflow-hidden transition-all hover:scale-[1.01]"
+        style={{
+          background: "hsl(240 18% 8%)",
+          border: `1px solid ${color}`,
+          boxShadow: `inset 0 0 0 1px ${color}, 0 0 20px ${glowColor}`,
+        }}>
         <div className="flex items-start justify-between mb-3">
-          <div className={`h-9 w-9 rounded-xl flex items-center justify-center ${color.replace("border-", "bg-").replace("/30", "/15")}`}>
-            <Icon className="h-4 w-4" style={{ color: "currentColor" }} />
+          <div className="h-9 w-9 rounded-xl flex items-center justify-center"
+            style={{ background: glowColor, border: `1px solid ${color}` }}>
+            <Icon className="h-4 w-4" style={{ color: sparkColor }} />
           </div>
+          <Sparkline data={spark} color={sparkColor} />
         </div>
-        <div className="text-3xl font-black tabular-nums">{typeof value === "number" ? value.toLocaleString() : value}</div>
-        <div className="text-sm text-muted-foreground mt-1 font-medium">{label}</div>
-        {sub && <div className="text-xs text-muted-foreground/60 mt-0.5">{sub}</div>}
+        <div className="font-display text-3xl font-bold tabular-nums text-white">
+          {typeof value === "number" ? value.toLocaleString() : value}
+        </div>
+        <div className="text-sm mt-1" style={{ color: "hsl(215 16% 55%)" }}>{label}</div>
+        {sub && <div className="text-xs mt-0.5" style={{ color: "hsl(215 16% 38%)" }}>{sub}</div>}
       </div>
     </motion.div>
+  );
+}
+
+function LiveTicker({ logs }: { logs: ActionLog[] }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [items, setItems] = useState<ActionLog[]>(logs);
+  useEffect(() => {
+    if (logs.length > 0) setItems(logs);
+  }, [logs]);
+
+  if (!items.length) return null;
+
+  return (
+    <div className="overflow-hidden" ref={containerRef}>
+      <div className="flex gap-4 animate-ticker" style={{ width: "200%" }}>
+        {[...items, ...items].map((log, i) => (
+          <div key={i} className="flex items-center gap-2 px-3 py-1 rounded-md flex-shrink-0"
+            style={{ background: "hsl(240 20% 7%)", border: "1px solid hsl(240 15% 12%)" }}>
+            <span className={`text-xs font-bold font-mono ${
+              log.decision === "block" ? "text-red-400" : log.decision === "allow" ? "text-emerald-400" : "text-amber-400"
+            }`}>{log.decision.toUpperCase()}</span>
+            <span className="text-xs font-mono" style={{ color: "hsl(215 16% 50%)" }}>{log.action}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -74,62 +155,159 @@ function FirewallDemo() {
   };
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-card overflow-hidden shadow-sm">
-      <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+    <div className="rounded-2xl overflow-hidden"
+      style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 14%)" }}>
+      <div className="px-5 py-4 flex items-center justify-between"
+        style={{ borderBottom: "1px solid hsl(240 15% 12%)" }}>
         <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-primary/15 flex items-center justify-center">
+          <div className="h-8 w-8 rounded-lg flex items-center justify-center"
+            style={{ background: "hsl(28 91% 54% / 0.12)", border: "1px solid hsl(28 91% 54% / 0.2)" }}>
             <Zap className="h-4 w-4 text-primary" />
           </div>
           <div>
-            <div className="font-bold text-sm">Firewall Demo</div>
-            <div className="text-xs text-muted-foreground">Test live detection with real payloads</div>
+            <div className="font-semibold text-sm text-white">Firewall Demo</div>
+            <div className="text-xs" style={{ color: "hsl(215 16% 45%)" }}>Test live detection with real payloads</div>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-mono">
+        <div className="flex items-center gap-1.5 text-xs font-mono font-semibold" style={{ color: "hsl(142 71% 55%)" }}>
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />LIVE
         </div>
       </div>
+
       <div className="p-5">
         <div className="flex flex-wrap gap-2 mb-4">
-          {DEMO_ATTACKS.map((a) => (
-            <button key={a.label} onClick={() => run(a)} disabled={loading}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-                active === a.label && loading ? "border-primary/50 bg-primary/10 text-primary" :
-                "border-gray-200 bg-gray-50 hover:border-gray-300 hover:bg-gray-100 text-gray-700"
-              }`}>
-              {active === a.label && loading ? <Loader2 className="h-3 w-3 animate-spin inline mr-1" /> : null}
-              {a.label}
-            </button>
-          ))}
+          {DEMO_ATTACKS.map((a) => {
+            const isSafe = a.label === "Safe Action";
+            const isActive = active === a.label && loading;
+            return (
+              <button key={a.label} onClick={() => run(a)} disabled={loading}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+                style={{
+                  background: isActive
+                    ? (isSafe ? "hsl(142 71% 45% / 0.15)" : "hsl(0 84% 60% / 0.12)")
+                    : "hsl(240 20% 10%)",
+                  border: `1px solid ${isActive
+                    ? (isSafe ? "hsl(142 71% 45% / 0.4)" : "hsl(0 84% 60% / 0.35)")
+                    : "hsl(240 15% 16%)"}`,
+                  color: isActive
+                    ? (isSafe ? "hsl(142 71% 60%)" : "hsl(0 84% 65%)")
+                    : "hsl(210 20% 70%)",
+                }}>
+                {isActive ? <Loader2 className="h-3 w-3 animate-spin inline mr-1" /> : null}
+                {a.label}
+              </button>
+            );
+          })}
         </div>
 
         <AnimatePresence mode="wait">
           {result && (
             <motion.div key={result.decision} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-              className={`p-4 rounded-xl border font-mono text-sm ${
-                result.decision === "block" ? "border-red-500/20 bg-red-500/8" :
-                result.decision === "allow" ? "border-[hsl(214,85%,58%)]/20 bg-[hsl(214,85%,58%)]/8" :
-                "border-orange-500/20 bg-orange-500/8"
-              }`}>
+              className="p-4 rounded-xl font-mono text-sm"
+              style={{
+                background: result.decision === "block" ? "hsl(0 84% 60% / 0.06)"
+                  : result.decision === "allow" ? "hsl(142 71% 45% / 0.06)"
+                  : "hsl(45 93% 47% / 0.06)",
+                border: `1px solid ${result.decision === "block" ? "hsl(0 84% 60% / 0.25)"
+                  : result.decision === "allow" ? "hsl(142 71% 45% / 0.25)"
+                  : "hsl(45 93% 47% / 0.25)"}`,
+                boxShadow: result.decision === "block" ? "0 0 20px hsl(0 84% 60% / 0.08)" : "none",
+              }}>
               <div className="flex items-center gap-2 mb-2">
-                {result.decision === "block" ? <Ban className="h-4 w-4 text-red-400" /> :
-                 result.decision === "allow" ? <CheckCircle2 className="h-4 w-4" style={{ color: "hsl(214,85%,65%)" }} /> :
-                 <Eye className="h-4 w-4 text-orange-400" />}
-                <span className={`font-black uppercase text-sm`} style={
-                  result.decision === "block" ? { color: "rgb(248,113,113)" } :
-                  result.decision === "allow" ? { color: "hsl(214,85%,65%)" } :
-                  { color: "rgb(251,146,60)" }
-                }>{result.decision}</span>
-                <span className="text-xs text-muted-foreground ml-auto">
+                {result.decision === "block" ? <Ban className="h-4 w-4 text-red-400" />
+                 : result.decision === "allow" ? <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                 : <AlertTriangle className="h-4 w-4 text-amber-400" />}
+                <span className="font-bold uppercase text-sm"
+                  style={{ color: result.decision === "block" ? "hsl(0 84% 65%)"
+                    : result.decision === "allow" ? "hsl(142 71% 60%)"
+                    : "hsl(45 93% 60%)" }}>
+                  {result.decision}
+                </span>
+                <span className="text-xs ml-auto" style={{ color: "hsl(215 16% 45%)" }}>
                   risk: {result.riskLevel}
                   {result.promptInjectionDetected && " · injection detected"}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground font-sans">{result.reason}</p>
+              <p className="text-xs font-sans" style={{ color: "hsl(215 16% 55%)" }}>{result.reason}</p>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
+    </div>
+  );
+}
+
+function formatRelativeTime(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime();
+  if (diff < 60000) return `${Math.floor(diff / 1000)}s ago`;
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+  return `${Math.floor(diff / 3600000)}h ago`;
+}
+
+function ActionLogTable({ logs }: { logs: ActionLog[] }) {
+  if (!logs.length) {
+    return (
+      <div className="text-center py-12">
+        <div className="h-10 w-10 rounded-xl mx-auto mb-3 flex items-center justify-center"
+          style={{ background: "hsl(240 20% 10%)" }}>
+          <Activity className="h-5 w-5" style={{ color: "hsl(215 16% 35%)" }} />
+        </div>
+        <p className="text-sm font-medium" style={{ color: "hsl(215 16% 45%)" }}>No actions yet</p>
+        <p className="text-xs mt-1" style={{ color: "hsl(215 16% 35%)" }}>Click a button in Firewall Demo to test</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs" style={{ borderCollapse: "collapse" }}>
+        <thead>
+          <tr style={{ borderBottom: "1px solid hsl(240 15% 12%)" }}>
+            {["Decision", "Action", "Risk", "Injection", "Time"].map(col => (
+              <th key={col} className="text-left px-3 py-2 font-semibold uppercase tracking-wider"
+                style={{ color: "hsl(215 16% 38%)", fontSize: "10px" }}>
+                {col}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {logs.slice(0, 8).map((log, i) => (
+            <motion.tr
+              key={log.id}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: i * 0.04 }}
+              className="transition-colors hover:bg-white/[0.02]"
+              style={{ borderBottom: "1px solid hsl(240 15% 9%)" }}
+            >
+              <td className="px-3 py-2.5">
+                <DecisionBadge decision={log.decision} />
+              </td>
+              <td className="px-3 py-2.5">
+                <span className="font-mono truncate block max-w-[100px]" style={{ color: "hsl(215 16% 60%)" }}>
+                  {log.action}
+                </span>
+              </td>
+              <td className="px-3 py-2.5">
+                <RiskBadge risk={log.riskLevel} />
+              </td>
+              <td className="px-3 py-2.5 text-center">
+                {log.promptInjectionDetected
+                  ? <span className="badge-block px-1.5 py-0.5 rounded font-bold" style={{ fontSize: "9px" }}>YES</span>
+                  : <span style={{ color: "hsl(215 16% 30%)" }}>—</span>
+                }
+              </td>
+              <td className="px-3 py-2.5">
+                <span className="flex items-center gap-1" style={{ color: "hsl(215 16% 38%)" }}>
+                  <Clock className="h-2.5 w-2.5 flex-shrink-0" />
+                  {formatRelativeTime(log.createdAt)}
+                </span>
+              </td>
+            </motion.tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -139,23 +317,64 @@ export default function Dashboard() {
   const { data: stats, isLoading } = useGetStats();
 
   const STAT_CARDS = stats ? [
-    { label: "Total Actions", value: stats.total, icon: Activity, color: "border-gray-200 text-gray-700", glow: "", delay: 0 },
-    { label: "Allowed", value: stats.allowed, sub: "passed all checks", icon: CheckCircle2, color: "border-blue-500/30 text-blue-400", glow: "hover:shadow-blue-500/10", delay: 0.05 },
-    { label: "Blocked", value: stats.blocked, sub: "threats stopped", icon: Ban, color: "border-red-500/30 text-red-400", glow: "hover:shadow-red-500/10", delay: 0.1 },
-    { label: "Injections", value: stats.promptInjectionWarnings, sub: "prompt attacks", icon: AlertTriangle, color: "border-primary/30 text-primary", glow: "hover:shadow-primary/10", delay: 0.15 },
+    {
+      label: "Requests",
+      value: stats.total,
+      sub: "total intercepted",
+      icon: Activity,
+      color: "hsl(257 55% 57% / 0.25)",
+      glowColor: "hsl(257 55% 57% / 0.10)",
+      sparkColor: "hsl(257 55% 65%)",
+      sparkSeed: 3,
+      delay: 0,
+    },
+    {
+      label: "Blocked",
+      value: stats.blocked,
+      sub: "threats stopped",
+      icon: Ban,
+      color: "hsl(0 84% 60% / 0.25)",
+      glowColor: "hsl(0 84% 60% / 0.10)",
+      sparkColor: "hsl(0 84% 65%)",
+      sparkSeed: 2,
+      delay: 0.05,
+    },
+    {
+      label: "Risk Score",
+      value: stats.total === 0 ? "—" : stats.riskScore,
+      sub: "weighted avg /100",
+      icon: BarChart2,
+      color: "hsl(28 91% 54% / 0.25)",
+      glowColor: "hsl(28 91% 54% / 0.10)",
+      sparkColor: "hsl(28 91% 65%)",
+      sparkSeed: 4,
+      delay: 0.10,
+    },
+    {
+      label: "Avg Latency",
+      value: stats.total === 0 ? "—" : `${stats.avgLatency}ms`,
+      sub: "guard overhead",
+      icon: Timer,
+      color: "hsl(214 85% 58% / 0.25)",
+      glowColor: "hsl(214 85% 58% / 0.10)",
+      sparkColor: "hsl(214 85% 65%)",
+      sparkSeed: 6,
+      delay: 0.15,
+    },
   ] : [];
 
   return (
     <div className="space-y-6">
-      {/* Page header */}
+      {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">
-            {me?.workspace?.appName ? `${me.workspace.appName}` : "Command Center"}
+          <h1 className="font-display text-xl font-bold tracking-tight text-white">
+            {me?.workspace?.appName ? me.workspace.appName : "Command Center"}
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{me?.user?.email}</p>
+          <p className="text-sm mt-0.5" style={{ color: "hsl(215 16% 45%)" }}>{me?.user?.email}</p>
         </div>
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/8 text-emerald-400 text-xs font-semibold">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold"
+          style={{ background: "hsl(142 71% 45% / 0.08)", border: "1px solid hsl(142 71% 45% / 0.2)", color: "hsl(142 71% 60%)" }}>
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
           Monitoring Active
         </div>
@@ -167,61 +386,45 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
-          {/* Stats grid */}
+          {/* Stats grid — Requests, Blocked, Risk Score, Avg Latency */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {STAT_CARDS.map((card) => <StatCard key={card.label} {...card} />)}
           </div>
 
-          {/* Main content */}
+          {/* Live ticker */}
+          {stats?.recentActivity && stats.recentActivity.length > 0 && (
+            <div className="py-2">
+              <LiveTicker logs={stats.recentActivity} />
+            </div>
+          )}
+
+          {/* Main grid */}
           <div className="grid lg:grid-cols-2 gap-5">
             <FirewallDemo />
 
-            {/* Activity feed */}
-            <div className="rounded-2xl border border-gray-200 bg-card overflow-hidden shadow-sm">
-              <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+            {/* Live action log table */}
+            <div className="rounded-2xl overflow-hidden"
+              style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 14%)" }}>
+              <div className="px-5 py-4 flex items-center justify-between"
+                style={{ borderBottom: "1px solid hsl(240 15% 12%)" }}>
                 <div className="flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-lg bg-gray-100 flex items-center justify-center">
-                    <Activity className="h-4 w-4 text-muted-foreground" />
+                  <div className="h-8 w-8 rounded-lg flex items-center justify-center"
+                    style={{ background: "hsl(257 55% 57% / 0.12)", border: "1px solid hsl(257 55% 57% / 0.2)" }}>
+                    <Activity className="h-4 w-4" style={{ color: "hsl(257 55% 70%)" }} />
                   </div>
                   <div>
-                    <div className="font-bold text-sm">Recent Activity</div>
-                    <div className="text-xs text-muted-foreground">Last actions logged</div>
+                    <div className="font-semibold text-sm text-white">Live Action Log</div>
+                    <div className="text-xs" style={{ color: "hsl(215 16% 45%)" }}>Colour-coded by decision</div>
                   </div>
                 </div>
                 <Link href="/logs">
-                  <button className="text-xs text-primary hover:underline flex items-center gap-1">
+                  <button className="text-xs flex items-center gap-1 hover:underline" style={{ color: "hsl(28 91% 60%)" }}>
                     View all <ChevronRight className="h-3 w-3" />
                   </button>
                 </Link>
               </div>
-              <div className="p-5">
-                {!stats?.recentActivity?.length ? (
-                  <div className="text-center py-10 text-muted-foreground">
-                    <Shield className="h-8 w-8 mx-auto mb-3 opacity-20" />
-                    <p className="text-sm font-medium mb-1">No actions yet</p>
-                    <p className="text-xs opacity-60">Click a button in the Firewall Demo to test</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {stats.recentActivity.slice(0, 7).map((log, i) => (
-                      <motion.div
-                        key={log.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.04 }}
-                        className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-gray-50 transition-colors"
-                      >
-                        <div>{riskDot(log.riskLevel)}</div>
-                        <div className="flex-shrink-0">{decisionBadge(log.decision)}</div>
-                        <span className="font-mono text-xs text-muted-foreground flex-1 truncate">{log.action}</span>
-                        {log.promptInjectionDetected && (
-                          <span className="text-[10px] text-red-400 font-bold flex-shrink-0">INJECTION</span>
-                        )}
-                      </motion.div>
-                    ))}
-                  </div>
-                )}
-              </div>
+
+              <ActionLogTable logs={stats?.recentActivity ?? []} />
             </div>
           </div>
         </>

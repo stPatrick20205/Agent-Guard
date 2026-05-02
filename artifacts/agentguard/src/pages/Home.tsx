@@ -1,12 +1,11 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, useInView } from "framer-motion";
 import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
 import {
-  Shield, ArrowRight, Lock, Eye, Zap, Database,
-  CheckCircle2, Code2, Terminal, ChevronRight,
-  AlertTriangle, Cpu, GitBranch, Globe, Layers,
-  Sparkles, Bell, Play
+  Shield, ArrowRight, Lock, Eye, Zap,
+  CheckCircle2, Code2, Terminal,
+  AlertTriangle, Bell, Play,
+  ShieldAlert, Activity, Key, Filter
 } from "lucide-react";
 
 function FadeIn({ children, delay = 0, className = "", from = "bottom" }: {
@@ -23,50 +22,246 @@ function FadeIn({ children, delay = 0, className = "", from = "bottom" }: {
   );
 }
 
-const TERMINAL_LINES = [
-  { prompt: "$ ", text: "pip install agentguard", color: "text-slate-300" },
-  { prompt: "", text: "✓ AgentGuard 1.0.0 installed", color: "text-green-400" },
-  { prompt: ">>> ", text: 'guard = agentguard.init("ag_live_...")', color: "text-slate-300" },
-  { prompt: ">>> ", text: 'result = guard.check("send_email", payload)', color: "text-slate-300" },
-  { prompt: "", text: '# Decision: BLOCK', color: "text-red-400" },
-  { prompt: "", text: '# Reason: Prompt injection detected', color: "text-red-400/70" },
-  { prompt: "▋", text: "", color: "text-orange-400 animate-blink" },
+/* ── Animated threat-grid canvas ── */
+function ThreatGrid() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rafRef = useRef<number>(0);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    type NodeType = "threat" | "safe" | "neutral";
+    type Node = { x: number; y: number; vx: number; vy: number; type: NodeType; pulse: number; pulseDir: number };
+
+    const W = () => canvas.getBoundingClientRect().width;
+    const H = () => canvas.getBoundingClientRect().height;
+
+    const nodes: Node[] = Array.from({ length: 40 }, () => ({
+      x: Math.random() * W(),
+      y: Math.random() * H(),
+      vx: (Math.random() - 0.5) * 0.22,
+      vy: (Math.random() - 0.5) * 0.22,
+      type: (Math.random() < 0.18 ? "threat" : Math.random() < 0.40 ? "safe" : "neutral") as NodeType,
+      pulse: Math.random(),
+      pulseDir: Math.random() > 0.5 ? 1 : -1,
+    }));
+
+    let t = 0;
+    const draw = () => {
+      t += 0.012;
+      const w = W(), h = H();
+      ctx.clearRect(0, 0, w, h);
+
+      nodes.forEach(n => {
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < 0 || n.x > w) n.vx *= -1;
+        if (n.y < 0 || n.y > h) n.vy *= -1;
+        n.pulse += 0.022 * n.pulseDir;
+        if (n.pulse > 1 || n.pulse < 0) n.pulseDir *= -1;
+      });
+
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i], b = nodes[j];
+          const dx = a.x - b.x, dy = a.y - b.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 130) {
+            const alpha = (1 - dist / 130) * 0.14;
+            const hot = a.type === "threat" || b.type === "threat";
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.strokeStyle = hot ? `rgba(239,68,68,${alpha * 1.8})` : `rgba(110,86,207,${alpha})`;
+            ctx.lineWidth = hot ? 0.9 : 0.5;
+            ctx.stroke();
+          }
+        }
+      }
+
+      nodes.forEach(n => {
+        const r = n.type === "threat" ? 4.5 : n.type === "safe" ? 3 : 2.5;
+        const [cr, cg, cb] = n.type === "threat" ? [239, 68, 68] : n.type === "safe" ? [110, 86, 207] : [60, 60, 90];
+        if (n.type === "threat") {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, r + 5 + n.pulse * 5, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(239,68,68,${0.18 * n.pulse})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r);
+        g.addColorStop(0, `rgba(${cr},${cg},${cb},${0.9 + n.pulse * 0.1})`);
+        g.addColorStop(1, `rgba(${cr},${cg},${cb},0.2)`);
+        ctx.fillStyle = g;
+        ctx.fill();
+      });
+
+      const bx = ((Math.sin(t * 0.4) + 1) / 2) * w;
+      const bg = ctx.createLinearGradient(bx - 35, 0, bx + 35, 0);
+      bg.addColorStop(0, "rgba(245,130,31,0)");
+      bg.addColorStop(0.5, "rgba(245,130,31,0.035)");
+      bg.addColorStop(1, "rgba(245,130,31,0)");
+      ctx.fillStyle = bg;
+      ctx.fillRect(bx - 35, 0, 70, h);
+
+      rafRef.current = requestAnimationFrame(draw);
+    };
+    rafRef.current = requestAnimationFrame(draw);
+    return () => { cancelAnimationFrame(rafRef.current); window.removeEventListener("resize", resize); };
+  }, []);
+
+  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />;
+}
+
+/* ── Threat ticker ── */
+const TICKER_EVENTS = [
+  { decision: "BLOCK", action: "send_email", reason: "Prompt injection detected", type: "block" },
+  { decision: "ALLOW", action: "db_query", reason: "Passed all checks", type: "allow" },
+  { decision: "BLOCK", action: "api_call", reason: "Sensitive data in payload", type: "block" },
+  { decision: "REVIEW", action: "bulk_send", reason: "55 recipients flagged", type: "review" },
+  { decision: "ALLOW", action: "read_user", reason: "Within policy limits", type: "allow" },
+  { decision: "BLOCK", action: "file_write", reason: "Path traversal attempt", type: "block" },
+  { decision: "BLOCK", action: "shell_exec", reason: "Privilege escalation blocked", type: "block" },
+  { decision: "ALLOW", action: "search_web", reason: "Safe read-only action", type: "allow" },
+  { decision: "REVIEW", action: "payment_init", reason: "Unusual amount flagged", type: "review" },
+  { decision: "BLOCK", action: "admin_access", reason: "Access denied by policy", type: "block" },
 ];
 
-const ATTACK_FEED = [
-  { decision: "BLOCK", action: "send_email", reason: "Prompt injection", risk: "critical", ago: "2s" },
-  { decision: "ALLOW", action: "db_query", reason: "Passed all checks", risk: "low", ago: "5s" },
-  { decision: "BLOCK", action: "api_call", reason: "Sensitive data detected", risk: "high", ago: "12s" },
-  { decision: "REVIEW", action: "bulk_send", reason: "50+ recipients flagged", risk: "high", ago: "28s" },
-  { decision: "ALLOW", action: "read_user", reason: "Passed all checks", risk: "low", ago: "41s" },
+function ThreatTicker() {
+  const events = [...TICKER_EVENTS, ...TICKER_EVENTS];
+  const clr = (t: string) => t === "block"
+    ? { bg: "hsl(0 84% 60% / 0.12)", text: "hsl(0 84% 65%)", border: "hsl(0 84% 60% / 0.20)" }
+    : t === "allow"
+    ? { bg: "hsl(142 71% 45% / 0.12)", text: "hsl(142 71% 55%)", border: "hsl(142 71% 45% / 0.20)" }
+    : { bg: "hsl(45 93% 47% / 0.12)", text: "hsl(45 93% 60%)", border: "hsl(45 93% 47% / 0.20)" };
+
+  return (
+    <div className="overflow-hidden py-3"
+      style={{ borderTop: "1px solid hsl(240 15% 12%)", borderBottom: "1px solid hsl(240 15% 12%)", background: "hsl(240 25% 4% / 0.9)" }}>
+      <div className="flex gap-6 animate-ticker" style={{ width: "max-content" }}>
+        {events.map((e, i) => {
+          const c = clr(e.type);
+          return (
+            <div key={i} className="flex items-center gap-2.5 flex-shrink-0">
+              <span className="text-xs font-bold font-mono px-2 py-0.5 rounded"
+                style={{ background: c.bg, color: c.text, border: `1px solid ${c.border}` }}>
+                {e.decision}
+              </span>
+              <span className="font-mono text-xs" style={{ color: "hsl(215 16% 55%)" }}>{e.action}</span>
+              <span className="text-xs" style={{ color: "hsl(215 16% 35%)" }}>{e.reason}</span>
+              <span className="text-xs" style={{ color: "hsl(240 15% 20%)" }}>·</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const FEATURES = [
+  { icon: ShieldAlert, label: "Prompt Injection Guard", desc: "Intercepts and neutralises injection attacks before they execute in your agent pipeline.", color: "hsl(0 84% 65%)", glow: "hsl(0 84% 60% / 0.10)" },
+  { icon: Lock, label: "Least Privilege Enforcement", desc: "Agents only get the permissions they need, scoped to the exact task — no god-mode access.", color: "hsl(257 55% 70%)", glow: "hsl(257 55% 57% / 0.10)" },
+  { icon: Eye, label: "Real-Time Threat Analysis", desc: "Every action is scored for risk, intent, and policy compliance before it runs.", color: "hsl(28 91% 65%)", glow: "hsl(28 91% 54% / 0.10)" },
+  { icon: Activity, label: "Full Audit Trail", desc: "Every decision — allow, block, or review — is logged with context and reason codes.", color: "hsl(214 85% 65%)", glow: "hsl(214 85% 58% / 0.10)" },
+  { icon: Filter, label: "Visual Rule Builder", desc: "Drag-and-drop firewall rules without writing code. Ship secure apps faster.", color: "hsl(142 71% 55%)", glow: "hsl(142 71% 45% / 0.10)" },
+  { icon: Key, label: "SDK + API Access", desc: "Python SDK wraps any AI action in 2 lines. REST API for any language or framework.", color: "hsl(45 93% 60%)", glow: "hsl(45 93% 47% / 0.10)" },
 ];
 
-const REPLIT_LAYERS = [
-  { label: "Infrastructure & Sandboxing", icon: Cpu, desc: "microVMs, isolated containers, resource limits" },
-  { label: "Dev/Prod Database Separation", icon: Database, desc: "Separate environments, instant rollbacks" },
-  { label: "Web Application Firewall", icon: Globe, desc: "DDoS protection, known CVE blocking" },
-  { label: "Dependency Scanning", icon: GitBranch, desc: "Refuses packages < 3 days old (supply chain)" },
+const PLANS = [
+  {
+    name: "Free", price: "$0", period: "forever",
+    desc: "Everything you need to start securing AI apps.",
+    features: ["1,000 requests / day", "5 security rules", "7-day log retention", "Prompt injection detection", "Python SDK", "Community support"],
+    cta: "Get started free", href: "/signup", highlight: false,
+  },
+  {
+    name: "Pro", price: "$29", period: "/mo",
+    desc: "For teams shipping AI products to real users.",
+    features: ["Unlimited requests", "50 security rules", "90-day log retention", "Advanced threat analysis", "Risk scoring + alerts", "Priority support", "Custom rule templates"],
+    cta: "Start free trial", href: "/signup", highlight: true,
+  },
+  {
+    name: "Enterprise", price: "Custom", period: "",
+    desc: "Dedicated support and custom SLAs for production.",
+    features: ["Unlimited everything", "Custom rules & policies", "1-year log retention", "Dedicated threat engineer", "SSO + SAML", "99.99% uptime SLA", "On-prem deployment"],
+    cta: "Talk to us", href: "mailto:hello@agentguard.dev", highlight: false,
+  },
 ];
 
-const FOUR_GAPS = [
-  { icon: Lock, label: "Access Control", problem: "The AI doesn't know your business logic", solution: "Visual rule toggles — enforce who sees what, without writing code", color: "text-blue-400", glow: "group-hover:shadow-blue-500/20" },
-  { icon: Shield, label: "Prompt Injection", problem: "Malicious inputs hijack your agent", solution: "Firewall sits between inputs and execution, blocking attacks in real time", color: "text-red-400", glow: "group-hover:shadow-red-500/20" },
-  { icon: Zap, label: "Least Privilege", problem: "Agents have god-mode access by default", solution: "Action gating — agents get only what they need, only when they need it", color: "text-orange-400", glow: "group-hover:shadow-orange-500/20" },
-  { icon: Eye, label: "Threat Modelling", problem: "Vibecoders can't see \"unknown unknowns\"", solution: "Plain-English explanations of every blocked event — no security jargon", color: "text-emerald-400", glow: "group-hover:shadow-emerald-500/20" },
+const SDK_LINES: Array<{ text: string; type: string }> = [
+  { text: "import agentguard", type: "import" },
+  { text: "", type: "empty" },
+  { text: "# Initialise once at startup", type: "comment" },
+  { text: 'guard = agentguard.init(api_key="ag_live_••••••••")', type: "str" },
+  { text: "", type: "empty" },
+  { text: "# Wrap any agent action — one call, full protection", type: "comment" },
+  { text: "result = guard.check(", type: "code" },
+  { text: '    action="send_email",', type: "str" },
+  { text: "    payload={", type: "code" },
+  { text: '        "to": user_email,', type: "str" },
+  { text: '        "body": agent_output,   # untrusted LLM content', type: "str-comment" },
+  { text: "    },", type: "code" },
+  { text: '    agent_id="sales-agent-v2",', type: "str" },
+  { text: "    app_user_id=current_user.id,", type: "code" },
+  { text: ")", type: "code" },
+  { text: "", type: "empty" },
+  { text: 'if result.decision == "allow":', type: "keyword" },
+  { text: "    send_email(user_email, agent_output)", type: "code" },
+  { text: "", type: "empty" },
+  { text: 'elif result.decision == "block":', type: "keyword" },
+  { text: "    # Prompt injection or policy violation caught", type: "comment" },
+  { text: '    return {"error": result.reason}', type: "str" },
 ];
 
-const ROADMAP = [
-  { icon: Zap, title: "Agent Mode Toggle", desc: 'Give your AI a scoped window of access, then take it back. Like giving a child money for one thing — not your whole wallet.', credit: "Inspired by Raymmar × Replit CTO", preview: true },
-  { icon: CheckCircle2, title: "Verified Apps Directory", desc: "Public listing of apps that passed AgentGuard checks. Build trust before users even sign up.", preview: false },
-  { icon: Layers, title: "Shared Threat Intelligence", desc: "Patterns blocked in one app protect all apps. The more builders use AgentGuard, the smarter it gets.", preview: false },
-  { icon: Sparkles, title: "One-click Threat Modelling", desc: "Answer plain-English questions about your app. Get a security plan the AI can implement automatically.", preview: false },
-];
-
-function WaitlistBtn() {
-  const [done, setDone] = useState(false);
-  return done
-    ? <span className="text-xs text-emerald-400 flex items-center gap-1"><CheckCircle2 className="h-3 w-3" />Added</span>
-    : <button onClick={() => setDone(true)} className="text-xs text-primary hover:underline flex items-center gap-1"><Bell className="h-3 w-3" />Notify me</button>;
+function SdkLine({ line }: { line: { text: string; type: string } }) {
+  if (!line.text) return <span>{"\n"}</span>;
+  if (line.type === "comment") return <span style={{ color: "hsl(215 16% 38%)" }}>{line.text}{"\n"}</span>;
+  if (line.type === "import") return <span style={{ color: "hsl(257 55% 72%)" }}>{line.text}{"\n"}</span>;
+  if (line.type === "keyword") return (
+    <span>
+      <span style={{ color: "hsl(257 55% 72%)" }}>{line.text.split(' ')[0]} </span>
+      <span style={{ color: "hsl(215 16% 70%)" }}>{line.text.slice(line.text.indexOf(' ') + 1)}</span>
+      {"\n"}
+    </span>
+  );
+  if (line.type === "str-comment") {
+    const idx = line.text.indexOf("# ");
+    return (
+      <span>
+        <span style={{ color: "hsl(142 71% 58%)" }}>{line.text.slice(0, idx)}</span>
+        <span style={{ color: "hsl(215 16% 38%)" }}>{line.text.slice(idx)}</span>
+        {"\n"}
+      </span>
+    );
+  }
+  if (line.type === "str") {
+    const parts = line.text.split(/"([^"]*)"/g);
+    return (
+      <span>
+        {parts.map((p, i) =>
+          i % 2 === 1
+            ? <span key={i} style={{ color: "hsl(142 71% 58%)" }}>"{p}"</span>
+            : <span key={i} style={{ color: "hsl(215 16% 70%)" }}>{p}</span>
+        )}
+        {"\n"}
+      </span>
+    );
+  }
+  return <span style={{ color: "hsl(215 16% 70%)" }}>{line.text}{"\n"}</span>;
 }
 
 export default function Home() {
@@ -74,31 +269,33 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
 
       {/* ── NAV ── */}
-      <header className="fixed top-0 w-full z-50 border-b border-white/5 bg-background/90 backdrop-blur-xl">
+      <header className="fixed top-0 w-full z-50 backdrop-blur-xl"
+        style={{ borderBottom: "1px solid hsl(240 15% 10%)", background: "hsl(240 20% 5% / 0.92)" }}>
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2.5 font-bold text-lg">
-            <div className="h-10 w-10 rounded-xl overflow-hidden flex-shrink-0 ring-1 ring-primary/40" style={{background:"linear-gradient(135deg,#c45e0a,#F5821F)"}}>
-              <img src="/logos/agentguard-logo-icon.png" alt="AgentGuard" className="h-full w-full object-cover mix-blend-luminosity" />
+          <div className="flex items-center gap-2.5 font-display font-bold text-lg">
+            <div className="h-8 w-8 rounded-lg overflow-hidden flex-shrink-0"
+              style={{ background: "linear-gradient(135deg,#c45e0a,#F5821F)", boxShadow: "0 0 12px hsl(28 91% 54% / 0.4)" }}>
+              <img src="/logos/agentguard-logo-icon.png" alt="AgentGuard"
+                className="h-full w-full object-cover mix-blend-luminosity"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
             </div>
             <span>AgentGuard</span>
           </div>
-          <nav className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
-            <a href="#how-it-works" className="hover:text-foreground transition-colors">How it works</a>
-            <a href="#gaps" className="hover:text-foreground transition-colors">Features</a>
-            <a href="#origin" className="hover:text-foreground transition-colors">Origin</a>
+          <nav className="hidden md:flex items-center gap-8 text-sm" style={{ color: "hsl(215 16% 50%)" }}>
+            <a href="#features" className="hover:text-white transition-colors">Features</a>
+            <a href="#how-it-works" className="hover:text-white transition-colors">How it works</a>
+            <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
           </nav>
           <div className="flex items-center gap-3">
-            <a href="https://github.com/agentguard-dev/agentguard" target="_blank" rel="noopener noreferrer"
-              className="hidden sm:flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
-              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
-              </svg>
-              GitHub
-            </a>
-            <Link href="/login" className="text-sm text-muted-foreground hover:text-foreground transition-colors hidden sm:block">Log in</Link>
-            <Button asChild size="sm" className="shadow-lg shadow-primary/20">
-              <Link href="/signup">Get Started Free</Link>
-            </Button>
+            <Link href="/login" className="text-sm transition-colors hidden sm:block hover:text-white"
+              style={{ color: "hsl(215 16% 50%)" }}>
+              Log in
+            </Link>
+            <Link href="/signup">
+              <button className="btn-gradient px-4 py-2 rounded-xl text-sm font-semibold">
+                Get Started Free
+              </button>
+            </Link>
           </div>
         </div>
       </header>
@@ -106,24 +303,18 @@ export default function Home() {
       <main className="pt-14">
 
         {/* ── HERO ── */}
-        <section className="relative min-h-[92vh] flex items-center overflow-hidden">
-          {/* Grid background */}
-          <div className="absolute inset-0 bg-grid opacity-30" />
+        <section className="relative min-h-[92vh] flex flex-col justify-center overflow-hidden">
+          <div className="absolute inset-0 bg-grid opacity-25" />
+          <div className="absolute -bottom-32 -left-32 w-[800px] h-[600px] rounded-full blur-[140px] pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, hsl(28 91% 54% / 0.16) 0%, transparent 65%)" }} />
+          <div className="absolute -top-32 -right-32 w-[800px] h-[600px] rounded-full blur-[140px] pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, hsl(257 55% 57% / 0.14) 0%, transparent 65%)" }} />
 
-          {/* Orange + Blue dual glow — bottom-left warm, top-right cool */}
-          <div className="absolute -bottom-20 -left-20 w-[700px] h-[500px] rounded-full blur-[130px] pointer-events-none"
-            style={{ background: "radial-gradient(ellipse, hsl(22 88% 52% / 0.32) 0%, transparent 65%)" }} />
-          <div className="absolute -top-20 -right-20 w-[700px] h-[500px] rounded-full blur-[130px] pointer-events-none"
-            style={{ background: "radial-gradient(ellipse, hsl(214 85% 58% / 0.22) 0%, transparent 65%)" }} />
-          {/* Centre blend */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[300px] rounded-full blur-[100px] pointer-events-none"
-            style={{ background: "radial-gradient(ellipse, hsl(345 55% 60% / 0.08) 0%, transparent 70%)" }} />
-
-          <div className="relative max-w-6xl mx-auto px-6 py-24 grid lg:grid-cols-2 gap-16 items-center w-full">
-            {/* Left: copy */}
+          <div className="relative max-w-6xl mx-auto px-6 py-20 grid lg:grid-cols-2 gap-16 items-center w-full">
             <div>
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-                <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary mb-8">
+                <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold mb-8"
+                  style={{ background: "hsl(28 91% 54% / 0.10)", border: "1px solid hsl(28 91% 54% / 0.25)", color: "hsl(28 91% 65%)" }}>
                   <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
                   Built for the Replit Buildathon · Free forever
                 </div>
@@ -133,227 +324,171 @@ export default function Home() {
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.05 }}
-                className="text-5xl lg:text-6xl font-black tracking-tight leading-[1.05] mb-6"
+                className="font-display text-5xl lg:text-6xl font-bold tracking-tight leading-[1.05] mb-6"
               >
-                Your AI agent<br />is powerful.<br />
+                Secure Every<br />AI Action.<br />
                 <span style={{
-                  background: "linear-gradient(90deg, hsl(22,88%,52%) 0%, hsl(214,85%,62%) 100%)",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                  backgroundClip: "text"
-                }}>Is it safe?</span>
+                  background: "linear-gradient(90deg, hsl(28 91% 54%) 0%, hsl(257 55% 67%) 100%)",
+                  WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text"
+                }}>Instantly.</span>
               </motion.h1>
 
               <motion.p
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1 }}
-                className="text-lg text-muted-foreground leading-relaxed mb-10 max-w-md"
+                transition={{ duration: 0.6, delay: 0.10 }}
+                className="text-lg leading-relaxed mb-10 max-w-md"
+                style={{ color: "hsl(215 16% 55%)" }}
               >
-                AgentGuard is a real-time firewall for AI apps. Intercept every action,
-                block prompt injections, and enforce rules — before anything goes wrong.
+                AgentGuard is a real-time firewall for AI agents. Intercept every action,
+                block prompt injections, and enforce least-privilege rules — before anything goes wrong.
               </motion.p>
 
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.15 }}
-                className="flex flex-wrap gap-3"
+                className="flex flex-wrap gap-3 mb-10"
               >
-                <Button size="lg" asChild className="h-11 px-7 text-sm font-semibold shadow-lg shadow-primary/25 glow-orange">
-                  <Link href="/signup">Start protecting my app <ArrowRight className="ml-2 h-4 w-4" /></Link>
-                </Button>
-                <Button size="lg" variant="outline" asChild className="h-11 px-7 text-sm border-blue-500/40 text-blue-400 hover:bg-blue-500/10 hover:border-blue-500/60 hover:text-blue-300 transition-all"
-                  style={{ boxShadow: "0 0 18px hsl(214 85% 58% / 0.15)" }}>
-                  <a href="#how-it-works">See how it works</a>
-                </Button>
+                <Link href="/signup">
+                  <button className="btn-gradient h-11 px-7 rounded-xl text-sm font-semibold flex items-center gap-2">
+                    Get Started Free <ArrowRight className="h-4 w-4" />
+                  </button>
+                </Link>
+                <a href="#how-it-works">
+                  <button className="h-11 px-7 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all hover:bg-white/5"
+                    style={{ border: "1px solid hsl(257 55% 57% / 0.35)", color: "hsl(257 55% 72%)", boxShadow: "0 0 20px hsl(257 55% 57% / 0.10)" }}>
+                    <Play className="h-3.5 w-3.5" />
+                    View Demo
+                  </button>
+                </a>
               </motion.div>
 
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.4 }}
-                className="flex items-center gap-6 mt-10 text-xs text-muted-foreground"
+                className="flex items-center gap-6 text-xs"
+                style={{ color: "hsl(215 16% 45%)" }}
               >
                 {[
-                  { t: "No credit card", c: "text-primary" },
-                  { t: "2-minute setup", c: "text-blue-400" },
-                  { t: "Works with any LLM", c: "text-primary" },
+                  { t: "No credit card", c: "hsl(28 91% 60%)" },
+                  { t: "2-minute setup", c: "hsl(257 55% 70%)" },
+                  { t: "Works with any LLM", c: "hsl(28 91% 60%)" },
                 ].map(({ t, c }) => (
                   <span key={t} className="flex items-center gap-1.5">
-                    <CheckCircle2 className={`h-3.5 w-3.5 ${c}`} />{t}
+                    <CheckCircle2 className="h-3.5 w-3.5" style={{ color: c }} />{t}
                   </span>
                 ))}
               </motion.div>
             </div>
 
-            {/* Right: Origin Story video — the hook that explains why AgentGuard exists */}
+            {/* Threat visualiser */}
             <motion.div
               initial={{ opacity: 0, x: 40 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.7, delay: 0.2 }}
             >
-              {/* Label */}
-              <div className="flex items-center gap-2 mb-3">
-                <span className="text-[10px] font-bold tracking-widest text-primary uppercase">Origin story</span>
-                <div className="h-px flex-1 bg-primary/20" />
-              </div>
-
-              {/* Video thumbnail with orange→blue gradient border */}
-              <div className="p-[1.5px] rounded-2xl" style={{
-                background: "linear-gradient(135deg, hsl(22,88%,52%) 0%, hsl(214,85%,58%) 100%)",
-                boxShadow: "0 0 50px hsl(22 88% 52% / 0.2), 0 0 80px hsl(214 85% 58% / 0.15)"
+              <div className="relative rounded-2xl overflow-hidden" style={{
+                height: "360px",
+                background: "hsl(240 25% 4%)",
+                border: "1px solid hsl(240 15% 12%)",
+                boxShadow: "0 0 60px hsl(257 55% 57% / 0.12), 0 0 120px hsl(28 91% 54% / 0.08)"
               }}>
-                <a
-                  href="https://www.youtube.com/live/F7SUuyh016A"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group block relative rounded-2xl overflow-hidden aspect-video cursor-pointer"
-                >
-                  <img
-                    src="https://img.youtube.com/vi/F7SUuyh016A/maxresdefault.jpg"
-                    alt="Replit CTO Luis Héctor Chávez and Raymmar — the conversation that started AgentGuard"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-black/45 group-hover:bg-black/35 transition-colors flex items-center justify-center">
-                    <div className="h-16 w-16 rounded-full bg-red-600 flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform">
-                      <Play className="h-7 w-7 text-white fill-white ml-0.5" />
+                <ThreatGrid />
+                <div className="absolute top-3 left-3 flex items-center gap-2 px-2.5 py-1.5 rounded-lg z-10"
+                  style={{ background: "hsl(240 20% 6% / 0.92)", border: "1px solid hsl(240 15% 14%)" }}>
+                  <span className="h-1.5 w-1.5 rounded-full bg-red-400 animate-pulse" />
+                  <span className="text-xs font-mono font-semibold" style={{ color: "hsl(0 84% 65%)" }}>THREAT ANALYSIS LIVE</span>
+                </div>
+                <div className="absolute bottom-3 left-3 right-3 flex gap-2 z-10">
+                  {[
+                    { label: "Threats", value: "7", color: "hsl(0 84% 65%)" },
+                    { label: "Safe", value: "28", color: "hsl(142 71% 55%)" },
+                    { label: "Scanning", value: "5", color: "hsl(28 91% 65%)" },
+                  ].map(s => (
+                    <div key={s.label} className="flex-1 px-3 py-2 rounded-lg text-center"
+                      style={{ background: "hsl(240 20% 6% / 0.92)", border: "1px solid hsl(240 15% 14%)" }}>
+                      <div className="font-display font-bold text-base" style={{ color: s.color }}>{s.value}</div>
+                      <div className="text-[10px] mt-0.5" style={{ color: "hsl(215 16% 38%)" }}>{s.label}</div>
                     </div>
-                  </div>
-                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/90 to-transparent">
-                    <p className="text-white font-semibold text-sm">Replit CTO Luis Héctor Chávez × Raymmar</p>
-                    <p className="text-white/60 text-xs mt-0.5">The conversation that started AgentGuard · Watch on YouTube</p>
-                  </div>
-                </a>
+                  ))}
+                </div>
               </div>
-
-              {/* Pull quote beneath */}
-              <p className="mt-4 text-xs text-muted-foreground italic text-center px-2">
-                "Security is a shared responsibility model." — Luis Héctor Chávez, Replit CTO
-              </p>
             </motion.div>
           </div>
-        </section>
 
-        {/* ── REPLIT SECURITY STACK ── */}
-        <section className="border-t border-white/5 py-24">
-          <div className="max-w-4xl mx-auto px-6">
-            <FadeIn className="mb-12">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="h-px flex-1 bg-border" />
-                <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">The foundation you already have</span>
-                <div className="h-px flex-1 bg-border" />
-              </div>
-              <h2 className="text-3xl font-bold text-center mb-3">Replit secures the infrastructure</h2>
-              <p className="text-center text-muted-foreground max-w-xl mx-auto">
-                Security is a shared responsibility model. Replit handles everything below your app.
-                <br />The application layer — what your AI <em>decides to do</em> — that's on you.
-              </p>
-            </FadeIn>
-
-            <div className="space-y-2 max-w-2xl mx-auto">
-              {REPLIT_LAYERS.map((layer, i) => (
-                <FadeIn key={layer.label} delay={i * 0.08}>
-                  <div className="flex items-center gap-4 p-4 rounded-xl border transition-colors"
-                    style={{ borderColor: "hsl(214 85% 58% / 0.2)", background: "hsl(214 85% 58% / 0.05)" }}>
-                    <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                      style={{ background: "hsl(214 85% 58% / 0.12)" }}>
-                      <layer.icon className="h-4 w-4 text-blue-400" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-sm font-semibold">{layer.label}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{layer.desc}</div>
-                    </div>
-                    <CheckCircle2 className="h-4 w-4 text-blue-400 flex-shrink-0" />
-                  </div>
-                </FadeIn>
-              ))}
-
-              <FadeIn delay={0.4}>
-                <div className="relative flex items-center gap-4 p-4 rounded-xl border-2 border-dashed border-primary/50 bg-primary/5">
-                  <div className="h-8 w-8 rounded-lg bg-primary/15 flex items-center justify-center flex-shrink-0">
-                    <Cpu className="h-4 w-4 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-sm font-semibold text-primary">AI Agent Behaviour Layer</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">What your agent does, says, and decides — in real time, with real users</div>
-                  </div>
-                  <AlertTriangle className="h-4 w-4 text-primary flex-shrink-0" />
-                  <span className="absolute -top-2.5 right-4 text-[10px] font-bold bg-primary text-white px-2 py-0.5 rounded-full">YOUR RESPONSIBILITY</span>
-                </div>
-              </FadeIn>
-            </div>
-
-            <FadeIn delay={0.5} className="mt-6 text-center">
-              <p className="text-sm text-muted-foreground italic">
-                "Security is a shared responsibility model." — Luis Héctor Chávez, Replit CTO
-              </p>
-            </FadeIn>
+          <div className="w-full">
+            <ThreatTicker />
           </div>
         </section>
 
-        {/* ── SHARED RESPONSIBILITY MOMENT ── */}
-        <section className="border-t border-white/5 py-24 bg-card/20">
-          <div className="max-w-4xl mx-auto px-6">
-            <FadeIn className="text-center mb-12">
-              <h2 className="text-3xl font-bold mb-4">You already know two rules</h2>
-              <p className="text-muted-foreground">Every vibecoder building on Replit is told these from day one.</p>
+        {/* ── PROBLEM STATEMENT ── */}
+        <section className="py-24" style={{ borderTop: "1px solid hsl(240 15% 10%)" }}>
+          <div className="max-w-5xl mx-auto px-6">
+            <FadeIn className="text-center mb-16">
+              <span className="text-xs font-semibold tracking-widest uppercase" style={{ color: "hsl(28 91% 60%)" }}>The Problem</span>
+              <h2 className="font-display text-3xl font-bold mt-3 mb-4">AI agents are powerful.<br />They're also a massive attack surface.</h2>
+              <p className="text-base leading-relaxed max-w-2xl mx-auto" style={{ color: "hsl(215 16% 50%)" }}>
+                Every time your AI agent sends an email, queries a database, or calls an API —
+                it's executing code on behalf of a user. Prompt injections, policy violations, and privilege escalation
+                happen in milliseconds. Most apps have zero runtime protection.
+              </p>
             </FadeIn>
-
-            <div className="grid md:grid-cols-2 gap-4 mb-16">
+            <div className="grid md:grid-cols-3 gap-5">
               {[
-                { n: "1", rule: "Never paste API keys or passwords into the AI chat", sub: "Use the secrets manager so your agent never sees raw credentials." },
-                { n: "2", rule: "Explicitly define who is allowed to see or edit your data", sub: "The AI doesn't know your business logic — you have to tell it." },
-              ].map((item) => (
-                <FadeIn key={item.n}>
-                  <div className="p-6 rounded-xl bg-background border border-border/60 h-full">
-                    <div className="h-8 w-8 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center text-primary font-bold text-sm mb-4">{item.n}</div>
-                    <p className="font-semibold text-base mb-2 leading-snug">{item.rule}</p>
-                    <p className="text-sm text-muted-foreground">{item.sub}</p>
+                { icon: AlertTriangle, title: "Prompt Injections", stat: "1 in 4", desc: "AI apps tested in the wild contain exploitable injection vectors.", color: "hsl(0 84% 65%)" },
+                { icon: Zap, title: "God-Mode Access", stat: "83%", desc: "AI agents default to over-privileged access — most can do far more than they should.", color: "hsl(28 91% 65%)" },
+                { icon: Eye, title: "Zero Visibility", stat: "0 logs", desc: "Most teams have no audit trail of what their AI agents actually did in production.", color: "hsl(257 55% 70%)" },
+              ].map((item, i) => (
+                <FadeIn key={item.title} delay={i * 0.1}>
+                  <div className="p-6 rounded-2xl text-center"
+                    style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 12%)" }}>
+                    <div className="h-12 w-12 rounded-xl mx-auto mb-4 flex items-center justify-center"
+                      style={{ background: item.color.replace(")", " / 0.10)"), border: `1px solid ${item.color.replace(")", " / 0.20)")}` }}>
+                      <item.icon className="h-5 w-5" style={{ color: item.color }} />
+                    </div>
+                    <div className="font-display text-4xl font-bold mb-2" style={{ color: item.color }}>{item.stat}</div>
+                    <div className="font-semibold text-sm mb-2 text-white">{item.title}</div>
+                    <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 48%)" }}>{item.desc}</p>
                   </div>
                 </FadeIn>
               ))}
             </div>
-
-            <FadeIn className="max-w-2xl mx-auto text-center bg-background border border-border/60 rounded-2xl p-8">
-              <p className="text-2xl font-bold mb-3">But what happens when real users arrive?</p>
-              <p className="text-muted-foreground leading-relaxed">
-                Your AI agent now makes decisions in real time — with inputs you never wrote, from users you've never met.
-                Two rules aren't enough anymore.
-              </p>
-            </FadeIn>
           </div>
         </section>
 
-        {/* ── 4 GAPS ── */}
-        <section id="gaps" className="border-t border-white/5 py-24">
+        {/* ── 6 FEATURES ── */}
+        <section id="features" style={{ borderTop: "1px solid hsl(240 15% 10%)" }} className="py-24">
           <div className="max-w-5xl mx-auto px-6">
             <FadeIn className="text-center mb-14">
-              <span className="text-xs font-semibold tracking-widest text-primary uppercase">Where AgentGuard lives</span>
-              <h2 className="text-3xl font-bold mt-3 mb-3">The four gaps we fill</h2>
-              <p className="text-muted-foreground">Works with Claude, GPT, Gemini, and any AI framework.</p>
+              <span className="text-xs font-semibold tracking-widest uppercase" style={{ color: "hsl(257 55% 70%)" }}>Protection Suite</span>
+              <h2 className="font-display text-3xl font-bold mt-3 mb-3">Six layers of AI security</h2>
+              <p style={{ color: "hsl(215 16% 50%)" }}>Works with Claude, GPT-4, Gemini, Llama — any model, any framework.</p>
             </FadeIn>
-
-            <div className="grid md:grid-cols-2 gap-4">
-              {FOUR_GAPS.map((gap, i) => (
-                <FadeIn key={gap.label} delay={i * 0.08}>
-                  <div className={`group relative p-6 rounded-xl border border-white/8 bg-card hover:border-white/15 transition-all hover:shadow-xl ${gap.glow} h-full`}>
-                    <div className="flex items-start gap-4">
-                      <div className="h-10 w-10 rounded-xl bg-white/5 flex items-center justify-center flex-shrink-0">
-                        <gap.icon className={`h-5 w-5 ${gap.color}`} />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="font-bold text-sm">{gap.label}</span>
-                          <span className="text-xs text-muted-foreground">· the problem</span>
-                        </div>
-                        <p className="text-sm text-muted-foreground mb-3 leading-relaxed italic">"{gap.problem}"</p>
-                        <div className="flex items-start gap-1.5">
-                          <ChevronRight className={`h-3.5 w-3.5 mt-0.5 flex-shrink-0 ${gap.color}`} />
-                          <p className="text-sm leading-relaxed">{gap.solution}</p>
-                        </div>
-                      </div>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {FEATURES.map((f, i) => (
+                <FadeIn key={f.label} delay={i * 0.06}>
+                  <div className="group p-6 rounded-xl h-full cursor-default transition-all duration-200"
+                    style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 12%)" }}
+                    onMouseEnter={e => {
+                      const el = e.currentTarget as HTMLDivElement;
+                      el.style.borderColor = f.color.replace(")", " / 0.30)");
+                      el.style.boxShadow = `0 0 30px ${f.glow}`;
+                      el.style.transform = "translateY(-2px)";
+                    }}
+                    onMouseLeave={e => {
+                      const el = e.currentTarget as HTMLDivElement;
+                      el.style.borderColor = "hsl(240 15% 12%)";
+                      el.style.boxShadow = "none";
+                      el.style.transform = "none";
+                    }}>
+                    <div className="h-10 w-10 rounded-xl mb-4 flex items-center justify-center"
+                      style={{ background: f.glow, border: `1px solid ${f.color.replace(")", " / 0.22)")}` }}>
+                      <f.icon className="h-5 w-5" style={{ color: f.color }} />
                     </div>
+                    <h3 className="font-display font-semibold text-sm mb-2 text-white">{f.label}</h3>
+                    <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 48%)" }}>{f.desc}</p>
                   </div>
                 </FadeIn>
               ))}
@@ -362,62 +497,63 @@ export default function Home() {
         </section>
 
         {/* ── HOW IT WORKS ── */}
-        <section id="how-it-works" className="border-t border-white/5 py-24 bg-card/20">
+        <section id="how-it-works" style={{ borderTop: "1px solid hsl(240 15% 10%)", background: "hsl(240 25% 4%)" }} className="py-24">
           <div className="max-w-5xl mx-auto px-6">
             <FadeIn className="text-center mb-14">
-              <h2 className="text-3xl font-bold mb-3">Up and running in 2 minutes</h2>
-              <p className="text-muted-foreground">One package. Four steps. Real protection.</p>
+              <h2 className="font-display text-3xl font-bold mb-3">Up and running in 2 minutes</h2>
+              <p style={{ color: "hsl(215 16% 50%)" }}>One package. Four steps. Real protection.</p>
             </FadeIn>
-
             <div className="grid md:grid-cols-4 gap-6 mb-16">
               {[
-                { n: "01", title: "Sign up free", desc: "Create your workspace and get an API key instantly." },
-                { n: "02", title: "Install SDK", desc: "pip install agentguard — no infra, no config files." },
-                { n: "03", title: "Wrap actions", desc: "Route any agent action through guard.check() before running it." },
-                { n: "04", title: "Monitor live", desc: "Every decision is logged, explained, and visible in your dashboard." },
+                { n: "01", title: "Sign up free", desc: "Create your workspace and get an API key instantly.", color: "hsl(28 91% 54%)" },
+                { n: "02", title: "Install SDK", desc: "pip install agentguard — no infra, no config files.", color: "hsl(257 55% 57%)" },
+                { n: "03", title: "Wrap actions", desc: "Route agent actions through guard.check() before running.", color: "hsl(28 91% 54%)" },
+                { n: "04", title: "Monitor live", desc: "Every decision logged, explained, visible in your dashboard.", color: "hsl(257 55% 57%)" },
               ].map((step, i) => (
                 <FadeIn key={step.n} delay={i * 0.1}>
                   <div className="text-center">
-                    <div className="text-5xl font-black text-primary/15 font-mono mb-4">{step.n}</div>
-                    <h3 className="font-bold text-sm mb-2">{step.title}</h3>
-                    <p className="text-xs text-muted-foreground leading-relaxed">{step.desc}</p>
+                    <div className="font-display text-5xl font-bold mb-4 font-mono" style={{ color: step.color, opacity: 0.22 }}>{step.n}</div>
+                    <h3 className="font-semibold text-sm mb-2 text-white">{step.title}</h3>
+                    <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 45%)" }}>{step.desc}</p>
                   </div>
                 </FadeIn>
               ))}
             </div>
 
+            {/* SDK code block */}
             <FadeIn className="max-w-2xl mx-auto">
-              <div className="rounded-2xl border border-white/8 overflow-hidden bg-[#0b0d12]">
-                <div className="flex items-center gap-2 px-5 py-3 border-b border-white/5 bg-white/[0.02]">
+              <div className="rounded-2xl overflow-hidden"
+                style={{ border: "1px solid hsl(240 15% 14%)", background: "#080a10", boxShadow: "0 0 60px hsl(240 20% 4% / 0.8)" }}>
+                <div className="flex items-center gap-2 px-5 py-3"
+                  style={{ borderBottom: "1px solid hsl(240 15% 10%)", background: "hsl(240 20% 7%)" }}>
                   <div className="flex gap-1.5">
-                    <div className="h-3 w-3 rounded-full bg-red-500/60" />
-                    <div className="h-3 w-3 rounded-full bg-yellow-500/60" />
-                    <div className="h-3 w-3 rounded-full bg-green-500/60" />
+                    <div className="h-3 w-3 rounded-full" style={{ background: "hsl(0 84% 60% / 0.7)" }} />
+                    <div className="h-3 w-3 rounded-full" style={{ background: "hsl(45 93% 47% / 0.7)" }} />
+                    <div className="h-3 w-3 rounded-full" style={{ background: "hsl(142 71% 45% / 0.7)" }} />
                   </div>
-                  <Code2 className="h-3.5 w-3.5 text-muted-foreground ml-2" />
-                  <span className="text-xs text-muted-foreground font-mono">agent.py</span>
+                  <Code2 className="h-3.5 w-3.5 ml-2" style={{ color: "hsl(215 16% 35%)" }} />
+                  <span className="text-xs font-mono" style={{ color: "hsl(215 16% 35%)" }}>agent.py</span>
                 </div>
-                <pre className="p-6 text-xs font-mono leading-relaxed overflow-x-auto"><code>{`import agentguard
-
-guard = agentguard.init(api_key="ag_live_...")
-
-# Wrap any risky action
-result = guard.check(
-    action="send_email",
-    payload={"to": user_email, "body": agent_output},
-    agent_id="sales-agent",
-    app_user_id=current_user.id,
-)
-
-if result.decision == "allow":
-    send_email(user_email, agent_output)
-elif result.decision == "block":
-    # Prompt injection or policy violation
-    return {"error": result.reason}  # "Prompt injection detected"`}</code></pre>
+                <pre className="p-6 text-xs font-mono leading-relaxed overflow-x-auto">
+                  <code>
+                    {SDK_LINES.map((line, i) => (
+                      <div key={i} className="flex min-h-[1.5em]">
+                        <span className="select-none w-6 flex-shrink-0 text-right mr-5 leading-[1.75]"
+                          style={{ color: "hsl(215 16% 22%)" }}>
+                          {line.text ? i + 1 : ""}
+                        </span>
+                        <SdkLine line={line} />
+                      </div>
+                    ))}
+                  </code>
+                </pre>
               </div>
-              <div className="mt-3 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+              <div className="mt-4 flex items-center justify-center gap-3 text-xs" style={{ color: "hsl(215 16% 40%)" }}>
                 <Terminal className="h-3.5 w-3.5" />
-                <code className="bg-white/5 px-2 py-0.5 rounded font-mono">pip install agentguard</code>
+                <code className="px-2 py-0.5 rounded font-mono"
+                  style={{ background: "hsl(240 20% 8%)", border: "1px solid hsl(240 15% 14%)" }}>
+                  pip install agentguard
+                </code>
                 <span>·</span>
                 <span>No infrastructure required</span>
               </div>
@@ -425,44 +561,68 @@ elif result.decision == "block":
           </div>
         </section>
 
-
-        {/* ── ROADMAP ── */}
-        <section className="border-t border-white/5 py-24 bg-card/20">
+        {/* ── PRICING ── */}
+        <section id="pricing" style={{ borderTop: "1px solid hsl(240 15% 10%)" }} className="py-24">
           <div className="max-w-5xl mx-auto px-6">
             <FadeIn className="text-center mb-14">
-              <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">What's next</span>
-              <h2 className="text-3xl font-bold mt-3 mb-3">Built for the age of AI agents</h2>
-              <p className="text-muted-foreground max-w-xl mx-auto">The core product is free and live today. These are coming next.</p>
+              <span className="text-xs font-semibold tracking-widest uppercase" style={{ color: "hsl(142 71% 55%)" }}>Simple Pricing</span>
+              <h2 className="font-display text-3xl font-bold mt-3 mb-3">Start free, scale when ready</h2>
+              <p style={{ color: "hsl(215 16% 50%)" }}>No hidden fees. No vendor lock-in. Cancel anytime.</p>
             </FadeIn>
-            <div className="grid md:grid-cols-2 gap-4">
-              {ROADMAP.map((item, i) => (
-                <FadeIn key={item.title} delay={i * 0.08}>
-                  <div className="p-6 rounded-xl border border-white/6 bg-background/60 hover:border-white/12 transition-all h-full flex flex-col">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center">
-                          <item.icon className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm">{item.title}</span>
-                            <span className="text-[10px] bg-white/8 text-muted-foreground px-2 py-0.5 rounded-full">Soon</span>
-                          </div>
-                        </div>
+            <div className="grid md:grid-cols-3 gap-5">
+              {PLANS.map((plan, i) => (
+                <FadeIn key={plan.name} delay={i * 0.10}>
+                  <div className="relative p-7 rounded-2xl h-full flex flex-col"
+                    style={plan.highlight ? {
+                      background: "linear-gradient(145deg, hsl(240 20% 9%), hsl(240 22% 10%))",
+                      border: "1px solid hsl(257 55% 57% / 0.40)",
+                      boxShadow: "0 0 50px hsl(257 55% 57% / 0.12), inset 0 0 0 1px hsl(257 55% 57% / 0.06)"
+                    } : {
+                      background: "hsl(240 18% 8%)",
+                      border: "1px solid hsl(240 15% 12%)",
+                    }}>
+                    {plan.highlight && (
+                      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
+                        <span className="text-xs font-bold px-3 py-1 rounded-full text-white"
+                          style={{ background: "linear-gradient(90deg, hsl(28 91% 54%), hsl(257 55% 57%))" }}>
+                          Most Popular
+                        </span>
                       </div>
-                      <WaitlistBtn />
+                    )}
+                    <div className="mb-6">
+                      <div className="font-display font-semibold text-sm mb-3"
+                        style={{ color: plan.highlight ? "hsl(257 55% 72%)" : "hsl(215 16% 60%)" }}>
+                        {plan.name}
+                      </div>
+                      <div className="flex items-end gap-1 mb-2">
+                        <span className="font-display text-4xl font-bold text-white">{plan.price}</span>
+                        {plan.period && <span className="text-sm mb-1" style={{ color: "hsl(215 16% 45%)" }}>{plan.period}</span>}
+                      </div>
+                      <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 48%)" }}>{plan.desc}</p>
                     </div>
-                    <p className="text-sm text-muted-foreground leading-relaxed flex-1">{item.desc}</p>
-                    {item.credit && <p className="text-xs text-muted-foreground/50 mt-3 italic">{item.credit}</p>}
-                    {item.preview && (
-                      <div className="mt-4 flex items-center gap-3 bg-white/5 rounded-lg px-3 py-2.5 border border-white/5 w-fit">
-                        <span className="text-xs text-muted-foreground font-mono">Mode</span>
-                        <span className="text-xs text-red-400 font-semibold">Restricted</span>
-                        <div className="relative w-10 h-5 rounded-full bg-primary/30 border border-primary/40">
-                          <div className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full bg-primary shadow-md" />
-                        </div>
-                        <span className="text-xs text-emerald-400 font-semibold">Full Access</span>
-                      </div>
+                    <ul className="space-y-3 mb-8 flex-1">
+                      {plan.features.map(f => (
+                        <li key={f} className="flex items-center gap-2.5 text-sm" style={{ color: "hsl(210 20% 80%)" }}>
+                          <CheckCircle2 className="h-4 w-4 flex-shrink-0"
+                            style={{ color: plan.highlight ? "hsl(257 55% 70%)" : "hsl(142 71% 55%)" }} />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+                    {plan.href.startsWith("mailto") ? (
+                      <a href={plan.href}>
+                        <button className="w-full h-11 rounded-xl text-sm font-semibold transition-all hover:bg-white/5"
+                          style={{ border: "1px solid hsl(240 15% 18%)", color: "hsl(210 20% 75%)" }}>
+                          {plan.cta}
+                        </button>
+                      </a>
+                    ) : (
+                      <Link href={plan.href}>
+                        <button className={`w-full h-11 rounded-xl text-sm font-semibold ${plan.highlight ? "btn-gradient" : "transition-all hover:bg-white/5"}`}
+                          style={plan.highlight ? {} : { border: "1px solid hsl(240 15% 18%)", color: "hsl(210 20% 75%)" }}>
+                          {plan.cta}
+                        </button>
+                      </Link>
                     )}
                   </div>
                 </FadeIn>
@@ -472,36 +632,41 @@ elif result.decision == "block":
         </section>
 
         {/* ── FINAL CTA ── */}
-        <section className="border-t border-white/5 py-28">
+        <section style={{ borderTop: "1px solid hsl(240 15% 10%)" }} className="py-28">
           <div className="max-w-2xl mx-auto px-6 text-center">
             <FadeIn className="space-y-7">
-              <div className="h-14 w-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto glow-orange">
+              <div className="h-14 w-14 rounded-2xl mx-auto flex items-center justify-center glow-orange"
+                style={{ background: "hsl(28 91% 54% / 0.12)", border: "1px solid hsl(28 91% 54% / 0.25)" }}>
                 <Shield className="h-7 w-7 text-primary" />
               </div>
-              <h2 className="text-4xl font-black tracking-tight">Ready to protect your AI app?</h2>
-              <p className="text-muted-foreground text-lg">Free forever. No credit card. 2-minute setup.</p>
-              <Button size="lg" asChild className="h-12 px-10 shadow-xl shadow-primary/25 glow-orange">
-                <Link href="/signup">Start Building Securely <ArrowRight className="ml-2 h-4 w-4" /></Link>
-              </Button>
+              <h2 className="font-display text-4xl font-bold tracking-tight">Ready to protect<br />your AI app?</h2>
+              <p className="text-lg" style={{ color: "hsl(215 16% 50%)" }}>Free forever. No credit card. 2-minute setup.</p>
+              <Link href="/signup">
+                <button className="btn-gradient h-12 px-10 rounded-xl font-semibold flex items-center gap-2 mx-auto">
+                  Start Building Securely <ArrowRight className="h-4 w-4" />
+                </button>
+              </Link>
             </FadeIn>
           </div>
         </section>
       </main>
 
       {/* ── FOOTER ── */}
-      <footer className="border-t border-white/5 py-8 bg-card/30">
+      <footer style={{ borderTop: "1px solid hsl(240 15% 10%)", background: "hsl(240 25% 4%)" }} className="py-8">
         <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 font-bold">
-            <div className="h-6 w-6 rounded-md bg-primary flex items-center justify-center">
+          <div className="flex items-center gap-2 font-display font-bold">
+            <div className="h-6 w-6 rounded-md flex items-center justify-center"
+              style={{ background: "linear-gradient(135deg, #c45e0a, #F5821F)" }}>
               <Shield className="h-3.5 w-3.5 text-white" />
             </div>
             AgentGuard
           </div>
-          <div className="flex items-center gap-2 text-xs text-primary font-semibold border border-primary/20 rounded-full px-4 py-1.5 bg-primary/5">
+          <div className="flex items-center gap-2 text-xs font-semibold px-4 py-1.5 rounded-full"
+            style={{ border: "1px solid hsl(28 91% 54% / 0.2)", background: "hsl(28 91% 54% / 0.06)", color: "hsl(28 91% 60%)" }}>
             <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
             Built in 24h · Replit Buildathon · May 2025
           </div>
-          <p className="text-xs text-muted-foreground">Free forever · No pricing · Just protection</p>
+          <p className="text-xs" style={{ color: "hsl(215 16% 35%)" }}>Free forever · No pricing tricks · Just protection</p>
         </div>
       </footer>
     </div>

@@ -610,11 +610,15 @@ components:
           type: integer
         promptInjectionWarnings:
           type: integer
+        riskScore:
+          type: integer
+        avgLatency:
+          type: integer
         recentActivity:
           type: array
           items:
             $ref: "#/components/schemas/ActionLog"
-      required: [total, allowed, blocked, review, promptInjectionWarnings, recentActivity]
+      required: [total, allowed, blocked, review, promptInjectionWarnings, riskScore, avgLatency, recentActivity]
 
     Certificate:
       type: object

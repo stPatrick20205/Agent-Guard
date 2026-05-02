@@ -65,10 +65,14 @@ All endpoints under `/api`:
 
 ### Design identity
 
-- **Color palette:** Deep midnight blue (`228 50% 6%`) + amber/gold (`43 100% 60%`) accents
-- **Font:** Inter (sans) + JetBrains Mono (code)
-- **Radius:** 0.75rem
-- **Mode:** Dark by default
+- **Color palette:** Near-black base (`240 20% 5%`) + Replit orange (`28 91% 54%`) + electric blue-violet (`257 55% 57%`) — warm/cold tension
+- **Font:** Inter (UI body), Space Grotesk (headings/display), JetBrains Mono (code/logs)
+- **Radius:** 0.625rem
+- **Mode:** Dark by default (global)
+- **Badge tokens:** `badge-allow` (emerald), `badge-block` (red + glow), `badge-review` (amber), `badge-risk` (violet)
+- **Button styles:** `btn-gradient` (orange→violet gradient, primary action), ghost with border (secondary)
+- **Card style:** Ultra-subtle inner glow borders, `card-glow-*` utilities
+- **Sidebar:** Very dark (`240 25% 4%`), logo prominent, active nav items with left-border orange accent, pulsing "Monitoring Active" indicator
 
 ## Frontend pages
 
