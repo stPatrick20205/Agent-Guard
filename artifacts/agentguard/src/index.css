@@ -274,9 +274,12 @@
     background-size: 40px 40px;
   }
 
-  /* Glow effects */
+  /* Glow effects — sunset sky palette */
   .glow-orange {
-    box-shadow: 0 0 20px hsl(24 95% 53% / 0.3), 0 0 60px hsl(24 95% 53% / 0.1);
+    box-shadow: 0 0 24px hsl(22 88% 52% / 0.35), 0 0 60px hsl(22 88% 52% / 0.12);
+  }
+  .glow-sunset {
+    box-shadow: 0 0 40px hsl(22 88% 52% / 0.25), 0 0 80px hsl(345 55% 68% / 0.10);
   }
   .glow-green {
     box-shadow: 0 0 20px hsl(142 71% 45% / 0.3);
@@ -284,6 +287,11 @@
   .glow-red {
     box-shadow: 0 0 20px hsl(0 84% 60% / 0.3);
   }
+
+  /* Sky-sampled background variables for use in inline styles */
+  /* horizon-fire: hsl(22, 88%, 52%)  ≈ #F0641B */
+  /* coral-pink:   hsl(345, 55%, 68%) ≈ #E07A96 */
+  /* sky-blue:     hsl(202, 30%, 55%) ≈ #5E9BB5 */
 
   /* Scanline animation */
   @keyframes scan {

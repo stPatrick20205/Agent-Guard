@@ -101,9 +101,18 @@ export default function Home() {
         {/* ── HERO ── */}
         <section className="relative min-h-[92vh] flex items-center overflow-hidden">
           {/* Grid background */}
-          <div className="absolute inset-0 bg-grid opacity-40" />
-          {/* Orange glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-primary/8 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 bg-grid opacity-30" />
+
+          {/* Sunset sky gradient — sampled from the reference sky photo */}
+          {/* Layer 1: horizon fire — deep burnt orange, bottom-centre */}
+          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[900px] h-[380px] rounded-full blur-[120px] pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, hsl(22 88% 52% / 0.28) 0%, transparent 70%)" }} />
+          {/* Layer 2: coral-pink cloud wisps — mid, slightly right */}
+          <div className="absolute bottom-[18%] left-[55%] -translate-x-1/2 w-[600px] h-[280px] rounded-full blur-[100px] pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, hsl(345 55% 68% / 0.14) 0%, transparent 70%)" }} />
+          {/* Layer 3: steel blue-grey upper sky — subtle, top */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] rounded-full blur-[120px] pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, hsl(202 30% 55% / 0.07) 0%, transparent 70%)" }} />
 
           <div className="relative max-w-6xl mx-auto px-6 py-24 grid lg:grid-cols-2 gap-16 items-center w-full">
             {/* Left: copy */}
