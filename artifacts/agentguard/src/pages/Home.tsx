@@ -389,31 +389,29 @@ export default function Home() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.7, delay: 0.2 }}
             >
-              <div className="relative rounded-2xl overflow-hidden" style={{
-                height: "360px",
-                background: "hsl(240 25% 4%)",
-                border: "1px solid hsl(240 15% 12%)",
-                boxShadow: "0 0 60px hsl(257 55% 57% / 0.12), 0 0 120px hsl(28 91% 54% / 0.08)"
-              }}>
-                <ThreatGrid />
-                <div className="absolute top-3 left-3 flex items-center gap-2 px-2.5 py-1.5 rounded-lg z-10"
-                  style={{ background: "hsl(240 20% 6% / 0.92)", border: "1px solid hsl(240 15% 14%)" }}>
-                  <span className="h-1.5 w-1.5 rounded-full bg-red-400 animate-pulse" />
-                  <span className="text-xs font-mono font-semibold" style={{ color: "hsl(0 84% 65%)" }}>THREAT ANALYSIS LIVE</span>
+              <div className="space-y-3">
+                <p className="text-xs font-mono font-semibold tracking-wider"
+                  style={{ color: "hsl(28 91% 65%)" }}>
+                  WHY AGENTGUARD EXISTS
+                </p>
+                <div className="relative rounded-2xl overflow-hidden" style={{
+                  aspectRatio: "16 / 9",
+                  background: "hsl(240 25% 4%)",
+                  border: "1px solid hsl(240 15% 12%)",
+                  boxShadow: "0 0 60px hsl(257 55% 57% / 0.12), 0 0 120px hsl(28 91% 54% / 0.08)"
+                }}>
+                  <iframe
+                    src="https://www.youtube-nocookie.com/embed/F7SUuyh016A?start=2203&rel=0&modestbranding=1"
+                    title="Replit CTO Luis Héctor Chávez on securing AI apps"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    className="absolute inset-0 w-full h-full"
+                    style={{ border: 0 }}
+                  />
                 </div>
-                <div className="absolute bottom-3 left-3 right-3 flex gap-2 z-10">
-                  {[
-                    { label: "Threats", value: "7", color: "hsl(0 84% 65%)" },
-                    { label: "Safe", value: "28", color: "hsl(142 71% 55%)" },
-                    { label: "Scanning", value: "5", color: "hsl(28 91% 65%)" },
-                  ].map(s => (
-                    <div key={s.label} className="flex-1 px-3 py-2 rounded-lg text-center"
-                      style={{ background: "hsl(240 20% 6% / 0.92)", border: "1px solid hsl(240 15% 14%)" }}>
-                      <div className="font-display font-bold text-base" style={{ color: s.color }}>{s.value}</div>
-                      <div className="text-[10px] mt-0.5" style={{ color: "hsl(215 16% 38%)" }}>{s.label}</div>
-                    </div>
-                  ))}
-                </div>
+                <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 50%)" }}>
+                  Replit CTO Luis Héctor Chávez explains the shared‑responsibility gap — exactly what AgentGuard fills.
+                </p>
               </div>
             </motion.div>
           </div>
