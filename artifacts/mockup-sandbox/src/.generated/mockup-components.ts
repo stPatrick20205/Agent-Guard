@@ -5,5 +5,8 @@ export const modules: ModuleMap = {
   "./components/mockups/dashboard/Dashboard.tsx": () => import("../components/mockups/dashboard/Dashboard.tsx"),
   "./components/mockups/dashboard-refined/RefinedV1.tsx": () => import("../components/mockups/dashboard-refined/RefinedV1.tsx"),
   "./components/mockups/dashboard-refined/RefinedV2.tsx": () => import("../components/mockups/dashboard-refined/RefinedV2.tsx"),
+  "./components/mockups/dashboard-vibes/EditorialWarm.tsx": () => import("../components/mockups/dashboard-vibes/EditorialWarm.tsx"),
+  "./components/mockups/dashboard-vibes/LightOps.tsx": () => import("../components/mockups/dashboard-vibes/LightOps.tsx"),
+  "./components/mockups/dashboard-vibes/Terminal.tsx": () => import("../components/mockups/dashboard-vibes/Terminal.tsx"),
   "./components/mockups/landing/LandingPage.tsx": () => import("../components/mockups/landing/LandingPage.tsx")
 };
