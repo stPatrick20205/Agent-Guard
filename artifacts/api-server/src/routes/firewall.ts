@@ -7,6 +7,7 @@ import { runFirewall } from "../lib/firewall";
 import { requireAuth } from "../middlewares/requireAuth";
 import { sendDecisionAlert, buildLogDeepLink } from "../lib/email";
 import { ensureCertificate } from "../lib/certificates";
+import { enrichLogInBackground } from "../lib/aiExplain";
 import { logger } from "../lib/logger";
 import "../lib/sessionTypes";
 
@@ -116,6 +117,18 @@ router.post("/firewall/execute", async (req, res): Promise<void> => {
         promptInjectionDetected: false,
       }).returning();
 
+      if (log) {
+        enrichLogInBackground({
+          id: log.id,
+          action,
+          decision: "block",
+          riskLevel: "high",
+          reason: rateLimitReason,
+          promptInjectionDetected: false,
+          payloadJson: payload,
+        }, logger);
+      }
+
       if (workspace?.emailAlertsEnabled) {
         const [user] = await db.select().from(usersTable).where(eq(usersTable.id, workspace.userId));
         if (user?.email) {
@@ -177,6 +190,18 @@ router.post("/firewall/execute", async (req, res): Promise<void> => {
     reason: result.reason,
     promptInjectionDetected: result.promptInjectionDetected,
   }).returning();
+
+  if (log && result.decision !== "allow") {
+    enrichLogInBackground({
+      id: log.id,
+      action,
+      decision: result.decision,
+      riskLevel: result.riskLevel,
+      reason: result.reason,
+      promptInjectionDetected: result.promptInjectionDetected,
+      payloadJson: payload,
+    }, logger);
+  }
 
   if (result.decision === "allow") {
     void ensureCertificate(workspaceId, "allow", logger).catch((err) => {
@@ -275,6 +300,18 @@ router.post("/firewall/demo", requireAuth, async (req, res): Promise<void> => {
     reason: result.reason,
     promptInjectionDetected: result.promptInjectionDetected,
   }).returning();
+
+  if (log && result.decision !== "allow") {
+    enrichLogInBackground({
+      id: log.id,
+      action,
+      decision: result.decision,
+      riskLevel: result.riskLevel,
+      reason: result.reason,
+      promptInjectionDetected: result.promptInjectionDetected,
+      payloadJson: payload,
+    }, logger);
+  }
 
   if (result.decision === "allow") {
     void ensureCertificate(workspaceId, "allow", logger).catch((err) => {

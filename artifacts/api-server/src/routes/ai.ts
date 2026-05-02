@@ -3,28 +3,13 @@ import { db, actionLogsTable, workspacesTable, rulesTable } from "@workspace/db"
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { eq, and, desc, count, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
+import { generateAndStoreExplanation } from "../lib/aiExplain";
 import "../lib/sessionTypes";
 
 const router: IRouter = Router();
 
 const MODEL = "gpt-5.4";
 const MAX_COMPLETION_TOKENS = 8192;
-
-type ExplainShape = { riskExplanation: string; suggestedFix: string };
-
-function safeJsonParse<T>(raw: string): T | null {
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) return null;
-    try {
-      return JSON.parse(match[0]) as T;
-    } catch {
-      return null;
-    }
-  }
-}
 
 router.post("/ai/logs/:id/explain", requireAuth, async (req, res): Promise<void> => {
   const workspaceId = req.session.workspaceId!;
@@ -54,51 +39,18 @@ router.post("/ai/logs/:id/explain", requireAuth, async (req, res): Promise<void>
     return;
   }
 
-  const payloadStr = log.payloadJson ? JSON.stringify(log.payloadJson).slice(0, 1500) : "(no payload)";
-
-  const prompt = `You are a senior AI safety engineer reviewing an AgentGuard firewall decision.
-
-Action: ${log.action}
-Decision: ${log.decision.toUpperCase()}
-Risk level: ${log.riskLevel}
-Firewall reason: ${log.reason}
-Prompt injection detected: ${log.promptInjectionDetected ? "yes" : "no"}
-Payload (truncated): ${payloadStr}
-
-Respond ONLY with strict JSON in this exact shape (no prose, no markdown):
-{
-  "riskExplanation": "2-3 sentences explaining WHY this is risky in plain language a developer can understand",
-  "suggestedFix": "1-2 concrete sentences telling the developer how to harden their app or rule"
-}`;
-
-  let parsed: ExplainShape | null = null;
-  try {
-    const completion = await openai.chat.completions.create({
-      model: MODEL,
-      max_completion_tokens: MAX_COMPLETION_TOKENS,
-      messages: [
-        { role: "system", content: "You return only valid JSON. No markdown, no prose outside the JSON." },
-        { role: "user", content: prompt },
-      ],
-      response_format: { type: "json_object" },
-    });
-    const content = completion.choices?.[0]?.message?.content ?? "";
-    parsed = safeJsonParse<ExplainShape>(content);
-  } catch (err) {
-    req.log.warn({ err, logId: id }, "[ai] explain completion failed");
-  }
-
-  if (!parsed?.riskExplanation || !parsed?.suggestedFix) {
-    parsed = {
-      riskExplanation: `This action was marked ${log.riskLevel} risk because: ${log.reason}`,
-      suggestedFix: "Review the AgentGuard rules in Settings and consider tightening payload validation in your AI agent's prompt.",
-    };
-  }
-
-  await db
-    .update(actionLogsTable)
-    .set({ aiRiskExplanation: parsed.riskExplanation, aiSuggestedFix: parsed.suggestedFix })
-    .where(eq(actionLogsTable.id, id));
+  const parsed = await generateAndStoreExplanation(
+    {
+      id: log.id,
+      action: log.action,
+      decision: log.decision,
+      riskLevel: log.riskLevel,
+      reason: log.reason,
+      promptInjectionDetected: log.promptInjectionDetected,
+      payloadJson: log.payloadJson,
+    },
+    req.log,
+  );
 
   res.json({
     logId: id,
