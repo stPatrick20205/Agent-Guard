@@ -481,14 +481,12 @@ export default function Home() {
       <header className="fixed top-0 w-full z-50 backdrop-blur-xl"
         style={{ borderBottom: "1px solid hsl(240 15% 10%)", background: "hsl(240 20% 5% / 0.92)" }}>
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2.5 font-display font-bold text-lg">
-            <div className="h-8 w-8 rounded-lg overflow-hidden flex-shrink-0"
-              style={{ background: "linear-gradient(135deg,#c45e0a,#F5821F)", boxShadow: "0 0 12px hsl(28 91% 54% / 0.4)" }}>
-              <img src="/logos/agentguard-logo-icon.png" alt="AgentGuard"
-                className="h-full w-full object-cover mix-blend-luminosity"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-            </div>
-            <span>AgentGuard</span>
+          <div className="flex items-center">
+            <img
+              src="/logos/agentguard-lockup-white.svg"
+              alt="AgentGuard"
+              className="h-8 w-auto block"
+            />
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm" style={{ color: "hsl(215 16% 50%)" }}>
             <a href="#features" className="hover:text-white transition-colors">Features</a>

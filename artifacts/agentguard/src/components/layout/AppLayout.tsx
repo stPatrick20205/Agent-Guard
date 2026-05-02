@@ -66,14 +66,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
         {/* Logo */}
         <div className="px-4 py-5" style={{ borderBottom: "1px solid hsl(240 15% 10%)" }}>
-          <Link href="/dashboard" className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg overflow-hidden flex-shrink-0"
-              style={{ background: "linear-gradient(135deg, #c45e0a, #F5821F)", boxShadow: "0 0 16px hsl(28 91% 54% / 0.4)" }}>
-              <img src="/logos/agentguard-logo-icon.png" alt="AgentGuard"
-                className="h-full w-full object-cover mix-blend-luminosity"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-            </div>
-            <span className="font-display font-bold text-base tracking-tight text-white">AgentGuard</span>
+          <Link href="/dashboard" className="flex items-center">
+            <img
+              src="/logos/agentguard-lockup-white.svg"
+              alt="AgentGuard"
+              className="h-8 w-auto block"
+            />
           </Link>
         </div>
 
