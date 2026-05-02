@@ -5,7 +5,7 @@ import {
   Shield, ArrowRight, Lock, Eye, Zap,
   CheckCircle2, Code2, Terminal,
   AlertTriangle, Bell, Play,
-  ShieldAlert, Activity, Key, Filter
+  ShieldAlert, Activity, Key, Filter, Github
 } from "lucide-react";
 
 function FadeIn({ children, delay = 0, className = "", from = "bottom" }: {
@@ -247,27 +247,6 @@ const FEATURES = [
   { icon: Key, label: "SDK + API Access", desc: "Python SDK wraps any AI action in 2 lines. REST API for any language or framework.", color: "hsl(45 93% 60%)", glow: "hsl(45 93% 47% / 0.10)" },
 ];
 
-const PLANS = [
-  {
-    name: "Free", price: "$0", period: "forever",
-    desc: "Everything you need to start securing AI apps.",
-    features: ["1,000 requests / day", "5 security rules", "7-day log retention", "Prompt injection detection", "Python SDK", "Community support"],
-    cta: "Get started free", href: "/signup", highlight: false,
-  },
-  {
-    name: "Pro", price: "$29", period: "/mo",
-    desc: "For teams shipping AI products to real users.",
-    features: ["Unlimited requests", "50 security rules", "90-day log retention", "Advanced threat analysis", "Risk scoring + alerts", "Priority support", "Custom rule templates"],
-    cta: "Start free trial", href: "/signup", highlight: true,
-  },
-  {
-    name: "Enterprise", price: "Custom", period: "",
-    desc: "Dedicated support and custom SLAs for production.",
-    features: ["Unlimited everything", "Custom rules & policies", "1-year log retention", "Dedicated threat engineer", "SSO + SAML", "99.99% uptime SLA", "On-prem deployment"],
-    cta: "Talk to us", href: "mailto:hello@agentguard.dev", highlight: false,
-  },
-];
-
 const SDK_LINES: Array<{ text: string; type: string }> = [
   { text: "import agentguard", type: "import" },
   { text: "", type: "empty" },
@@ -482,36 +461,83 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
 
       {/* ── NAV ── */}
-      <header className="fixed top-0 w-full z-50 backdrop-blur-xl"
-        style={{ borderBottom: "1px solid hsl(240 15% 10%)", background: "hsl(240 20% 5% / 0.92)" }}>
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center">
-            <img
-              src="/logos/agentguard-lockup-white.svg"
-              alt="AgentGuard"
-              className="h-8 w-auto block"
-            />
+      <div className="fixed top-0 w-full z-50">
+        {/* Top install / repo bar */}
+        <a
+          href="https://github.com/agentguardorg/agentguard"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block w-full backdrop-blur-xl group"
+          style={{
+            borderBottom: "1px solid hsl(240 15% 10%)",
+            background: "hsl(240 22% 4% / 0.95)",
+          }}
+        >
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-center gap-3 text-xs whitespace-nowrap overflow-hidden">
+            <span className="hidden sm:inline-flex items-center gap-1.5 font-mono uppercase tracking-wider"
+              style={{ color: "hsl(215 16% 45%)" }}>
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: "hsl(142 71% 50%)" }} />
+              Open source
+            </span>
+            <span className="hidden sm:inline" style={{ color: "hsl(215 16% 25%)" }}>·</span>
+            <code className="font-mono px-2.5 py-1 rounded-md" style={{
+              background: "hsl(240 18% 7%)",
+              border: "1px solid hsl(240 15% 14%)",
+              color: "hsl(28 91% 65%)",
+            }}>
+              <span style={{ color: "hsl(215 16% 50%)" }}>$</span> npm install @agentguardorg/node
+            </code>
+            <span className="hidden md:inline-flex items-center gap-1.5 group-hover:text-white transition-colors"
+              style={{ color: "hsl(215 16% 55%)" }}>
+              <Github className="h-3.5 w-3.5" />
+              View on GitHub
+              <ArrowRight className="h-3 w-3 -translate-x-0.5 group-hover:translate-x-0 transition-transform" />
+            </span>
           </div>
-          <nav className="hidden md:flex items-center gap-8 text-sm" style={{ color: "hsl(215 16% 50%)" }}>
-            <a href="#features" className="hover:text-white transition-colors">Features</a>
-            <a href="#how-it-works" className="hover:text-white transition-colors">How it works</a>
-            <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
-          </nav>
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm transition-colors hidden sm:block hover:text-white"
-              style={{ color: "hsl(215 16% 50%)" }}>
-              Log in
-            </Link>
-            <Link href="/signup">
-              <button className="btn-gradient px-4 py-2 rounded-xl text-sm font-semibold">
-                Get Started Free
-              </button>
-            </Link>
-          </div>
-        </div>
-      </header>
+        </a>
 
-      <main className="pt-14">
+        {/* Main nav */}
+        <header className="w-full backdrop-blur-xl"
+          style={{ borderBottom: "1px solid hsl(240 15% 10%)", background: "hsl(240 20% 5% / 0.92)" }}>
+          <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+            <div className="flex items-center">
+              <img
+                src="/logos/agentguard-lockup-white.svg"
+                alt="AgentGuard"
+                className="h-8 w-auto block"
+              />
+            </div>
+            <nav className="hidden md:flex items-center gap-8 text-sm" style={{ color: "hsl(215 16% 50%)" }}>
+              <a href="#features" className="hover:text-white transition-colors">Features</a>
+              <a href="#how-it-works" className="hover:text-white transition-colors">How it works</a>
+              <Link href="/sdk" className="hover:text-white transition-colors">SDK</Link>
+            </nav>
+            <div className="flex items-center gap-3">
+              <a
+                href="https://github.com/agentguardorg/agentguard"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex items-center gap-2 h-9 px-3 rounded-xl text-sm font-semibold transition-all hover:bg-white/5"
+                style={{ border: "1px solid hsl(240 15% 18%)", color: "hsl(210 20% 80%)" }}
+              >
+                <Github className="h-4 w-4" />
+                GitHub
+              </a>
+              <Link href="/login" className="text-sm transition-colors hidden sm:block hover:text-white"
+                style={{ color: "hsl(215 16% 50%)" }}>
+                Log in
+              </Link>
+              <Link href="/signup">
+                <button className="btn-gradient px-4 py-2 rounded-xl text-sm font-semibold">
+                  Get Started
+                </button>
+              </Link>
+            </div>
+          </div>
+        </header>
+      </div>
+
+      <main className="pt-[92px]">
 
         {/* ── HERO ── */}
         <section className="relative min-h-[92vh] flex flex-col justify-center overflow-hidden">
@@ -535,7 +561,7 @@ export default function Home() {
                 <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold mb-5"
                   style={{ background: "hsl(28 91% 54% / 0.10)", border: "1px solid hsl(28 91% 54% / 0.25)", color: "hsl(28 91% 65%)" }}>
                   <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                  Built for the Replit Buildathon · Free forever
+                  Built on Replit · 24-hour Buildathon · Free to take
                 </div>
               </motion.div>
 
@@ -781,76 +807,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ── PRICING ── */}
-        <section id="pricing" style={{ borderTop: "1px solid hsl(240 15% 10%)" }} className="py-24">
-          <div className="max-w-5xl mx-auto px-6">
-            <FadeIn className="text-center mb-14">
-              <span className="text-xs font-semibold tracking-widest uppercase" style={{ color: "hsl(142 71% 55%)" }}>Simple Pricing</span>
-              <h2 className="font-display text-3xl font-bold mt-3 mb-3">Start free, scale when ready</h2>
-              <p style={{ color: "hsl(215 16% 50%)" }}>No hidden fees. No vendor lock-in. Cancel anytime.</p>
-            </FadeIn>
-            <Stagger className="grid md:grid-cols-3 gap-5" staggerDelay={0.12} initialDelay={0.08}>
-              {PLANS.map((plan) => (
-                <StaggerItem key={plan.name} from="depth" className="h-full">
-                  <div className="relative p-7 rounded-2xl h-full flex flex-col"
-                    style={plan.highlight ? {
-                      background: "linear-gradient(145deg, hsl(240 20% 9%), hsl(240 22% 10%))",
-                      border: "1px solid hsl(257 55% 57% / 0.40)",
-                      boxShadow: "0 0 50px hsl(257 55% 57% / 0.12), inset 0 0 0 1px hsl(257 55% 57% / 0.06)"
-                    } : {
-                      background: "hsl(240 18% 8%)",
-                      border: "1px solid hsl(240 15% 12%)",
-                    }}>
-                    {plan.highlight && (
-                      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
-                        <span className="text-xs font-bold px-3 py-1 rounded-full text-white"
-                          style={{ background: "linear-gradient(90deg, hsl(28 91% 54%), hsl(257 55% 57%))" }}>
-                          Most Popular
-                        </span>
-                      </div>
-                    )}
-                    <div className="mb-6">
-                      <div className="font-display font-semibold text-sm mb-3"
-                        style={{ color: plan.highlight ? "hsl(257 55% 72%)" : "hsl(215 16% 60%)" }}>
-                        {plan.name}
-                      </div>
-                      <div className="flex items-end gap-1 mb-2">
-                        <span className="font-display text-4xl font-bold text-white">{plan.price}</span>
-                        {plan.period && <span className="text-sm mb-1" style={{ color: "hsl(215 16% 45%)" }}>{plan.period}</span>}
-                      </div>
-                      <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 48%)" }}>{plan.desc}</p>
-                    </div>
-                    <ul className="space-y-3 mb-8 flex-1">
-                      {plan.features.map(f => (
-                        <li key={f} className="flex items-center gap-2.5 text-sm" style={{ color: "hsl(210 20% 80%)" }}>
-                          <CheckCircle2 className="h-4 w-4 flex-shrink-0"
-                            style={{ color: plan.highlight ? "hsl(257 55% 70%)" : "hsl(142 71% 55%)" }} />
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
-                    {plan.href.startsWith("mailto") ? (
-                      <a href={plan.href}>
-                        <button className="w-full h-11 rounded-xl text-sm font-semibold transition-all hover:bg-white/5"
-                          style={{ border: "1px solid hsl(240 15% 18%)", color: "hsl(210 20% 75%)" }}>
-                          {plan.cta}
-                        </button>
-                      </a>
-                    ) : (
-                      <Link href={plan.href}>
-                        <button className={`w-full h-11 rounded-xl text-sm font-semibold ${plan.highlight ? "btn-gradient" : "transition-all hover:bg-white/5"}`}
-                          style={plan.highlight ? {} : { border: "1px solid hsl(240 15% 18%)", color: "hsl(210 20% 75%)" }}>
-                          {plan.cta}
-                        </button>
-                      </Link>
-                    )}
-                  </div>
-                </StaggerItem>
-              ))}
-            </Stagger>
-          </div>
-        </section>
-
         {/* ── FINAL CTA ── */}
         <section style={{ borderTop: "1px solid hsl(240 15% 10%)" }} className="py-28">
           <div className="max-w-2xl mx-auto px-6 text-center">
@@ -860,12 +816,25 @@ export default function Home() {
                 <Shield className="h-7 w-7 text-primary" />
               </div>
               <h2 className="font-display text-4xl font-bold tracking-tight">Ready to protect<br />your AI app?</h2>
-              <p className="text-lg" style={{ color: "hsl(215 16% 50%)" }}>Free forever. No credit card. 2-minute setup.</p>
-              <Link href="/signup">
-                <button className="btn-gradient h-12 px-10 rounded-xl font-semibold flex items-center gap-2 mx-auto">
-                  Start Building Securely <ArrowRight className="h-4 w-4" />
-                </button>
-              </Link>
+              <p className="text-lg" style={{ color: "hsl(215 16% 50%)" }}>Free to take. Open source. 2-minute setup.</p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Link href="/signup">
+                  <button className="btn-gradient h-12 px-10 rounded-xl font-semibold flex items-center gap-2">
+                    Get Started <ArrowRight className="h-4 w-4" />
+                  </button>
+                </Link>
+                <a
+                  href="https://github.com/agentguardorg/agentguard"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <button className="h-12 px-7 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all hover:bg-white/5"
+                    style={{ border: "1px solid hsl(240 15% 18%)", color: "hsl(210 20% 80%)" }}>
+                    <Github className="h-4 w-4" />
+                    View on GitHub
+                  </button>
+                </a>
+              </div>
             </FadeIn>
           </div>
         </section>
@@ -884,9 +853,9 @@ export default function Home() {
           <div className="flex items-center gap-2 text-xs font-semibold px-4 py-1.5 rounded-full"
             style={{ border: "1px solid hsl(28 91% 54% / 0.2)", background: "hsl(28 91% 54% / 0.06)", color: "hsl(28 91% 60%)" }}>
             <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            Built in 24h · Replit Buildathon · May 2025
+            Built in 24h · Replit Buildathon
           </div>
-          <p className="text-xs" style={{ color: "hsl(215 16% 35%)" }}>Free forever · No pricing tricks · Just protection</p>
+          <p className="text-xs" style={{ color: "hsl(215 16% 35%)" }}>Free to take · Open source · Just protection</p>
         </div>
       </footer>
     </div>
