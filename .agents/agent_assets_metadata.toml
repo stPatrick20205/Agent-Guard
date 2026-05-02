@@ -1,0 +1,13 @@
+uploads = []
+
+[[generated]]
+id = "K9QfX8EPrhZHdwwes6wna"
+uri = "file://attached_assets/generated_images/agentguard-logo.png"
+type = "image"
+title = "generated_image"
+
+[[outputs]]
+id = "72j6ykqhb8k1qfX0ocnjA"
+uri = "file://attached_assets/generated_images/agentguard-logo.png"
+type = "image"
+title = "AgentGuard Logo — Guardian Angel"
