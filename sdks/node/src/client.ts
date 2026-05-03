@@ -5,7 +5,7 @@ import {
 } from "./errors.js";
 import type { AgentGuardOptions, CheckParams, CheckResult } from "./types.js";
 
-const DEFAULT_BASE_URL = "https://agentguard.dev/api";
+const DEFAULT_BASE_URL = "https://agent-guard-gatiscinovskis.replit.app/api";
 const DEFAULT_TIMEOUT_MS = 5_000;
 const MAX_RETRIES = 1;
 

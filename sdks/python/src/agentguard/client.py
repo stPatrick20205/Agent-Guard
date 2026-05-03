@@ -9,7 +9,7 @@ import httpx
 from .errors import AgentGuardAuthError, AgentGuardNetworkError, AgentGuardServerError
 from .types import CheckResult
 
-_DEFAULT_BASE_URL = "https://agentguard.dev/api"
+_DEFAULT_BASE_URL = "https://agent-guard-gatiscinovskis.replit.app/api"
 _DEFAULT_TIMEOUT = 5.0
 _MAX_RETRIES = 1
 

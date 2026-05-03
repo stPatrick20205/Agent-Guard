@@ -429,7 +429,7 @@ export default function Sdk() {
             The first time your process constructs an <code className="font-mono text-xs bg-muted px-1 py-0.5 rounded">AgentGuard</code> client,
             the SDK prints a single one-time line so you immediately know it's wired up and where to watch live activity:
           </p>
-          <CodeBlock code={`AgentGuard active for "my-app" — view live activity at https://agentguard.dev/dashboard?app=my-app`} />
+          <CodeBlock code={`AgentGuard active for "my-app" — view live activity at ${typeof window !== "undefined" ? window.location.origin : "https://agent-guard-gatiscinovskis.replit.app"}/dashboard?app=my-app`} />
           <p>
             Node prints to <strong>stderr</strong>; Python logs at <strong>INFO</strong> on the <code className="font-mono text-xs bg-muted px-1 py-0.5 rounded">agentguard</code> logger.
             Subsequent instantiations stay silent. Suppress it in production with <code className="font-mono text-xs bg-muted px-1 py-0.5 rounded">quiet: true</code> /
