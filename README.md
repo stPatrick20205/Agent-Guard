@@ -11,6 +11,7 @@
 [![PyPI](https://img.shields.io/pypi/v/aguard?color=7e57d8&label=aguard&style=flat-square)](https://pypi.org/project/aguard/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 [![Built on Replit](https://img.shields.io/badge/built%20on-Replit-orange?style=flat-square)](https://replit.com)
+[![GitHub](https://img.shields.io/badge/GitHub-stPatrick20205%2FAgent--Guard-181717?style=flat-square&logo=github)](https://github.com/stPatrick20205/Agent-Guard)
 
 ![AgentGuard hero](attached_assets/screenshots/00-hero.png)
 

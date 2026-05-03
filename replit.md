@@ -2,6 +2,9 @@
 
 **AgentGuard** is a full SaaS MVP — a real-time safety, monitoring, and control layer for AI-powered apps built by vibe coders on Replit. Built for the Replit Buildathon (May 2, 2025, 24-hour sprint).
 
+**Canonical repo:** https://github.com/stPatrick20205/Agent-Guard
+**Live app:** https://agent-guard-gatiscinovskis.replit.app
+
 ## Architecture
 
 ### Monorepo structure (pnpm workspaces)

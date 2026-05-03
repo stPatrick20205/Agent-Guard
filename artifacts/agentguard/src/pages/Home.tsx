@@ -516,7 +516,7 @@ export default function Home() {
       <div className="fixed top-0 w-full z-50">
         {/* Top install / repo bar */}
         <a
-          href="https://github.com/agentguardorg/agentguard"
+          href="https://github.com/stPatrick20205/Agent-Guard"
           target="_blank"
           rel="noopener noreferrer"
           className="block w-full backdrop-blur-xl group"
@@ -566,7 +566,7 @@ export default function Home() {
             </nav>
             <div className="flex items-center gap-3">
               <a
-                href="https://github.com/agentguardorg/agentguard"
+                href="https://github.com/stPatrick20205/Agent-Guard"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hidden sm:inline-flex items-center gap-2 h-9 px-3 rounded-xl text-sm font-semibold transition-all hover:bg-white/5"
@@ -876,7 +876,7 @@ export default function Home() {
                   </button>
                 </Link>
                 <a
-                  href="https://github.com/agentguardorg/agentguard"
+                  href="https://github.com/stPatrick20205/Agent-Guard"
                   target="_blank"
                   rel="noopener noreferrer"
                 >

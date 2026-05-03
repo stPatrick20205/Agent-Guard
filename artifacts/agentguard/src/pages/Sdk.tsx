@@ -47,7 +47,7 @@ const PACKAGE_LINKS = {
     },
     github: {
       label: "GitHub",
-      href: "https://github.com/agentguard/agentguard-py",
+      href: "https://github.com/stPatrick20205/Agent-Guard/tree/main/sdks/python",
     },
   },
   js: {
@@ -57,7 +57,7 @@ const PACKAGE_LINKS = {
     },
     github: {
       label: "GitHub",
-      href: "https://github.com/agentguard/agentguard-node",
+      href: "https://github.com/stPatrick20205/Agent-Guard/tree/main/sdks/node",
     },
   },
 } as const;
@@ -471,7 +471,7 @@ print(guard.dashboard_url)`} />
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" asChild>
           <a
-            href="https://github.com/agentguard/agentguard-py"
+            href="https://github.com/stPatrick20205/Agent-Guard/tree/main/sdks/python"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -481,7 +481,7 @@ print(guard.dashboard_url)`} />
         </Button>
         <Button variant="outline" asChild>
           <a
-            href="https://github.com/agentguard/agentguard-node"
+            href="https://github.com/stPatrick20205/Agent-Guard/tree/main/sdks/node"
             target="_blank"
             rel="noopener noreferrer"
           >
