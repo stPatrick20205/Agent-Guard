@@ -1,10 +1,12 @@
 import json
+import logging
 
 import pytest
 from pytest_httpserver import HTTPServer
 from werkzeug.wrappers import Response
 
-from agentguard import AsyncAgentGuard
+from agentguard import AgentGuard, AsyncAgentGuard
+from agentguard.client import _reset_welcome_banner_for_tests
 from agentguard.errors import (
     AgentGuardAuthError,
     AgentGuardNetworkError,
@@ -229,6 +231,68 @@ class TestAsyncConstructor:
         monkeypatch.setenv("AGENTGUARD_BASE_URL", "http://env-host/api")
         g = AsyncAgentGuard(api_key="test", base_url="http://option-host/api")
         assert g._base_url == "http://option-host/api"
+
+
+MOCK_BASE = "http://localhost:9999/api"
+
+
+@pytest.fixture
+def _reset_banner(monkeypatch):
+    monkeypatch.delenv("AGENTGUARD_QUIET", raising=False)
+    _reset_welcome_banner_for_tests()
+    yield
+    _reset_welcome_banner_for_tests()
+
+
+def _banner_records(caplog):
+    return [
+        r for r in caplog.records
+        if r.name == "agentguard" and "AgentGuard active" in r.getMessage()
+    ]
+
+
+class TestAsyncWelcomeBanner:
+    def test_banner_emitted_once_across_async_instances(self, caplog, _reset_banner):
+        with caplog.at_level(logging.INFO, logger="agentguard"):
+            AsyncAgentGuard(api_key=MOCK_KEY, base_url=MOCK_BASE, app_name="demo-app")
+            AsyncAgentGuard(api_key=MOCK_KEY, base_url=MOCK_BASE, app_name="demo-app")
+            AsyncAgentGuard(api_key=MOCK_KEY, base_url=MOCK_BASE, app_name="other-app")
+
+        records = _banner_records(caplog)
+        assert len(records) == 1
+        msg = records[0].getMessage()
+        assert 'for "demo-app"' in msg
+        assert "http://localhost:9999/dashboard?app=demo-app" in msg
+
+    def test_banner_shared_with_sync_client(self, caplog, _reset_banner):
+        with caplog.at_level(logging.INFO, logger="agentguard"):
+            AgentGuard(api_key=MOCK_KEY, base_url=MOCK_BASE, app_name="demo-app")
+            AsyncAgentGuard(api_key=MOCK_KEY, base_url=MOCK_BASE, app_name="demo-app")
+
+        assert len(_banner_records(caplog)) == 1
+
+    def test_quiet_option_suppresses_banner(self, caplog, _reset_banner):
+        with caplog.at_level(logging.INFO, logger="agentguard"):
+            AsyncAgentGuard(
+                api_key=MOCK_KEY, base_url=MOCK_BASE, app_name="demo-app", quiet=True
+            )
+        assert _banner_records(caplog) == []
+
+    def test_quiet_env_var_suppresses_banner(self, caplog, _reset_banner, monkeypatch):
+        monkeypatch.setenv("AGENTGUARD_QUIET", "1")
+        with caplog.at_level(logging.INFO, logger="agentguard"):
+            AsyncAgentGuard(api_key=MOCK_KEY, base_url=MOCK_BASE, app_name="demo-app")
+        assert _banner_records(caplog) == []
+
+    def test_dashboard_url_property(self, _reset_banner):
+        g = AsyncAgentGuard(
+            api_key=MOCK_KEY, base_url=MOCK_BASE, app_name="my app", quiet=True
+        )
+        assert g.dashboard_url == "http://localhost:9999/dashboard?app=my%20app"
+
+    def test_dashboard_url_omits_query_when_no_app_name(self, _reset_banner):
+        g = AsyncAgentGuard(api_key=MOCK_KEY, base_url=MOCK_BASE, quiet=True)
+        assert g.dashboard_url == "http://localhost:9999/dashboard"
 
 
 class TestAsyncContextManager:

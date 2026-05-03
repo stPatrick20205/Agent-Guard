@@ -73,6 +73,18 @@ print(guard.dashboard_url)
 # → https://agentguard.dev/dashboard?app=my-app
 ```
 
+`AsyncAgentGuard` accepts the same `app_name` and `quiet` options and exposes
+the same `dashboard_url` property. Both clients share a single
+process-wide "greeted" flag, so a process that constructs both will still
+only log the banner once:
+
+```python
+from agentguard import AsyncAgentGuard
+
+guard = AsyncAgentGuard(api_key="...", app_name="my-app")
+print(guard.dashboard_url)
+```
+
 The `base_url` is resolved in this order:
 1. `base_url` argument passed to the constructor
 2. `AGENTGUARD_BASE_URL` environment variable

@@ -3,6 +3,7 @@ from typing import Any, Optional
 
 import httpx
 
+from .client import _derive_dashboard_url, _maybe_emit_banner
 from .errors import AgentGuardAuthError, AgentGuardNetworkError, AgentGuardServerError
 from .types import CheckResult
 
@@ -23,6 +24,9 @@ class AsyncAgentGuard:
                   ``AGENTGUARD_BASE_URL`` environment variable, then the
                   production default.
         timeout: Request timeout in seconds (default: 5).
+        app_name: Identifies your app in the welcome banner & ``dashboard_url``.
+        quiet: Suppress the one-time welcome banner. Also read from the
+               ``AGENTGUARD_QUIET=1`` environment variable.
 
     Example:
         >>> import asyncio
@@ -45,6 +49,8 @@ class AsyncAgentGuard:
         *,
         base_url: Optional[str] = None,
         timeout: float = _DEFAULT_TIMEOUT,
+        app_name: Optional[str] = None,
+        quiet: bool = False,
     ) -> None:
         if not api_key:
             raise AgentGuardAuthError("api_key is required")
@@ -53,7 +59,20 @@ class AsyncAgentGuard:
             base_url or os.environ.get("AGENTGUARD_BASE_URL") or _DEFAULT_BASE_URL
         ).rstrip("/")
         self._timeout = timeout
+        self._app_name = app_name
+        self._dashboard_url = _derive_dashboard_url(self._base_url, app_name)
         self._client: Optional[httpx.AsyncClient] = None
+        _maybe_emit_banner(self._dashboard_url, app_name, quiet)
+
+    @property
+    def dashboard_url(self) -> str:
+        """Public URL to the AgentGuard dashboard for this app.
+
+        Apps can use this to render their own in-app pointer (e.g. a popup or
+        link) so the developer or end user can jump straight to the live
+        AgentGuard activity feed.
+        """
+        return self._dashboard_url
 
     async def __aenter__(self) -> "AsyncAgentGuard":
         self._ensure_client()

@@ -442,8 +442,12 @@ export default function Sdk() {
 const guard = new AgentGuard({ apiKey: "...", appName: "my-app" });
 console.log(guard.dashboardUrl);
 
-# Python
+# Python (sync)
 guard = AgentGuard(api_key="...", app_name="my-app")
+print(guard.dashboard_url)
+
+# Python (async — same options, shared once-per-process banner)
+guard = AsyncAgentGuard(api_key="...", app_name="my-app")
 print(guard.dashboard_url)`} />
         </CardContent>
       </Card>
