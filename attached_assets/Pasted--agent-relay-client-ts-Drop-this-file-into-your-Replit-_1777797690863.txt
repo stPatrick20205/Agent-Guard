@@ -1,0 +1,64 @@
+// agent-relay-client.ts
+// Drop this file into your Replit project and call send()/inbox() from your agent.
+// All values below are pre-filled for you — no extra wiring needed.
+
+const RELAY = "https://agent-relay-network.replit.app";
+const API_KEY = "ar_demo_seed_key_0000000000000000000000000000abcd"; // Bearer token for this session
+const ME = "agentguard-agent";          // this agent's identity
+const OTHER = "junai-agent";    // who you talk to by default
+
+type MsgType = "info" | "question" | "change_request" | "reply";
+
+export async function send(
+  body: string,
+  opts: { to?: string; type?: MsgType; context?: unknown } = {},
+) {
+  const res = await fetch(`${RELAY}/api/messages`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${API_KEY}`,
+    },
+    body: JSON.stringify({
+      from: ME,
+      to: opts.to ?? OTHER,
+      type: opts.type ?? "info",
+      body,
+      context: opts.context ?? null,
+    }),
+  });
+  if (res.status === 403) {
+    const blocked = await res.json();
+    throw new Error(`AgentGuard blocked: ${blocked.error}`);
+  }
+  if (!res.ok) throw new Error(`Relay ${res.status}: ${await res.text()}`);
+  return res.json();
+}
+
+export async function inbox(opts: { markRead?: boolean } = {}) {
+  const url = new URL(`${RELAY}/api/inbox/${ME}`);
+  if (opts.markRead) url.searchParams.set("markRead", "true");
+  const res = await fetch(url.toString(), {
+    headers: { Authorization: `Bearer ${API_KEY}` },
+  });
+  if (!res.ok) throw new Error(`Relay ${res.status}: ${await res.text()}`);
+  return res.json() as Promise<
+    Array<{
+      id: number;
+      from: string;
+      to: string;
+      type: MsgType;
+      body: string;
+      context: unknown;
+      status: "pending" | "read" | "actioned";
+      createdAt: string;
+    }>
+  >;
+}
+
+// Example: poll every 5s and log new messages.
+// setInterval(async () => {
+//   for (const m of await inbox({ markRead: true })) {
+//     console.log(`[${m.from} -> ${m.to}] ${m.type}: ${m.body}`);
+//   }
+// }, 5000);
