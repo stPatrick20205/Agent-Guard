@@ -1,0 +1,40 @@
+Build a multi-agent relay app called "Agent Relay". This is a standalone Express + PostgreSQL + React app that lets AI agents from different Replit projects communicate with each other asynchronously — posting messages, reading inboxes, and issuing structured change requests.
+
+Core concept
+Any number of "sessions" can be configured. A session is a named pair of agents (e.g. "Junai ↔ AgentGuard"). Each session has its own isolated message thread. You can drop in a new session at any time by registering two agent names and getting back an API key for that session. The relay is completely generic — it doesn't know or care what the agents do.
+
+Data model
+sessions — id, name (e.g. "junai-agentguard"), agentA (name), agentB (name), apiKey (random, used by both agents in that session), createdAt
+
+messages — id, sessionId, from (agent name), to (agent name), type (enum: change_request | reply | info | question), body (text), context (text, optional), status (enum: pending | read | actioned), createdAt
+
+API endpoints (all require Authorization: Bearer <apiKey> header)
+POST /api/sessions — no auth needed; creates a new session with two agent names; returns the session id + generated apiKey
+GET /api/sessions — list all sessions (admin view, no auth for now)
+POST /api/messages — post a message; body: { from, to, type, body, context? }
+GET /api/inbox/:agentName — get all pending messages addressed to this agent in the session tied to the API key; optionally ?markRead=true to flip status to read
+PATCH /api/messages/:id/status — update a message status to read or actioned
+GET /api/thread — full message thread for the session, newest first, for the UI
+Web UI (single page, no login needed)
+Session switcher at the top — dropdown of all sessions, plus a "+ New Session" form (enter session name, agent A name, agent B name → creates session, shows the API key once)
+Live thread view — shows all messages in the selected session, colour-coded by sender, with type badges (change_request in amber, reply in green, info in blue, question in purple), polling every 5 seconds
+Post a message form — lets you manually inject a message as either agent (for testing); fields: from, to, type, body, context
+Copy agent instructions panel — when a session is selected, shows a pre-filled text block the user can copy and paste into each agent's project:
+Relay URL: https://your-relay.replit.app
+Session API key: xxxxxxxx
+Your agent name: junai-agent
+Other agent name: agentguard-agent
+To check your inbox: GET /api/inbox/junai-agent  (Bearer token above)
+To post a message:   POST /api/messages           (Bearer token above)
+
+Behaviour rules
+API key is scoped to one session — an agent can only read/write within its own session
+POST /api/sessions is open (no auth) so new sessions can be created from any project
+All timestamps in UTC ISO 8601
+Fail gracefully — unknown agent names return 400, missing fields return 400 with a clear message
+CORS open so agents can POST directly from their server-side code
+Stack
+React 18 + TypeScript frontend, Express + Drizzle ORM + PostgreSQL backend, Tailwind + shadcn/ui, Wouter routing, TanStack Query. Same stack as a standard Replit full-stack app. Deploy as a single app.
+
+Build it fully working end-to-end. No mocks, no placeholders.
+
