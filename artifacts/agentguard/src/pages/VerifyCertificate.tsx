@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRoute, Link } from "wouter";
 import { motion } from "framer-motion";
-import { Award, CheckCircle2, Shield, AlertTriangle, Loader2, ArrowLeft } from "lucide-react";
+import { Award, CheckCircle2, Shield, AlertTriangle, Loader2, ArrowLeft, Clock } from "lucide-react";
 
 type Certificate = {
   id: number;
@@ -9,6 +9,7 @@ type Certificate = {
   appName: string;
   issuedAt: string;
   workspaceId: number;
+  pendingVerification?: boolean;
 };
 
 function formatDate(iso: string) {
@@ -83,26 +84,63 @@ export default function VerifyCertificate() {
             </div>
           ) : cert ? (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-              <div className="rounded-2xl border border-primary/30 overflow-hidden relative bg-card">
-                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
+              <div
+                className={`rounded-2xl border overflow-hidden relative bg-card ${
+                  cert.pendingVerification ? "border-amber-500/30" : "border-primary/30"
+                }`}
+              >
+                <div
+                  className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent ${
+                    cert.pendingVerification ? "via-amber-500/60" : "via-primary/60"
+                  }`}
+                />
                 <div className="p-10 flex flex-col items-center text-center space-y-6">
                   <div className="relative">
-                    <div className="h-24 w-24 rounded-full bg-primary/10 border-2 border-primary/30 flex items-center justify-center">
-                      <Award className="h-12 w-12 text-primary" />
+                    <div
+                      className={`h-24 w-24 rounded-full border-2 flex items-center justify-center ${
+                        cert.pendingVerification
+                          ? "bg-amber-500/10 border-amber-500/30"
+                          : "bg-primary/10 border-primary/30"
+                      }`}
+                    >
+                      <Award
+                        className={`h-12 w-12 ${
+                          cert.pendingVerification ? "text-amber-500" : "text-primary"
+                        }`}
+                      />
                     </div>
-                    <div className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full bg-green-500 flex items-center justify-center border-2 border-background">
-                      <CheckCircle2 className="h-4 w-4 text-white" />
+                    <div
+                      className={`absolute -bottom-1 -right-1 h-7 w-7 rounded-full flex items-center justify-center border-2 border-background ${
+                        cert.pendingVerification ? "bg-amber-500" : "bg-green-500"
+                      }`}
+                    >
+                      {cert.pendingVerification ? (
+                        <Clock className="h-4 w-4 text-white" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4 text-white" />
+                      )}
                     </div>
                   </div>
 
                   <div>
-                    <span className="inline-block mb-3 bg-primary/10 text-primary border-primary/30 border px-3 py-1 rounded-full text-xs font-semibold">
-                      Verified · AgentGuard Certified
-                    </span>
+                    {cert.pendingVerification ? (
+                      <span
+                        className="inline-flex items-center gap-1.5 mb-3 bg-amber-500/10 text-amber-500 border-amber-500/30 border px-3 py-1 rounded-full text-xs font-semibold"
+                        data-testid="badge-pending-verification"
+                      >
+                        <Clock className="h-3 w-3" />
+                        Pending owner verification
+                      </span>
+                    ) : (
+                      <span className="inline-block mb-3 bg-primary/10 text-primary border-primary/30 border px-3 py-1 rounded-full text-xs font-semibold">
+                        Verified · AgentGuard Certified
+                      </span>
+                    )}
                     <h2 className="text-3xl font-bold">{cert.appName}</h2>
                     <p className="text-muted-foreground text-sm mt-2 max-w-sm">
-                      This app uses AgentGuard to protect its AI agents from prompt injections,
-                      data exfiltration, and unauthorised actions.
+                      {cert.pendingVerification
+                        ? "The workspace owner hasn't verified their email yet. This certificate will go live once they confirm ownership."
+                        : "This app uses AgentGuard to protect its AI agents from prompt injections, data exfiltration, and unauthorised actions."}
                     </p>
                   </div>
 

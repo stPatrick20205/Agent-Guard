@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Award, CheckCircle2, ExternalLink, Lock } from "lucide-react";
+import { Award, CheckCircle2, Clock, ExternalLink, Lock } from "lucide-react";
 import { Link } from "wouter";
 import { useGetMyCertificate } from "@workspace/api-client-react";
 
@@ -51,42 +51,81 @@ export function CertificateCard() {
     "$1",
   );
 
+  const pending = cert.pendingVerification === true;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       className="rounded-2xl p-5 flex items-center gap-4 relative overflow-hidden"
-      style={{
-        background: "linear-gradient(135deg, hsl(28 91% 60% / 0.08), hsl(257 55% 57% / 0.06))",
-        border: "1px solid hsl(28 91% 60% / 0.25)",
-      }}
+      style={
+        pending
+          ? {
+              background: "linear-gradient(135deg, hsl(38 92% 50% / 0.08), hsl(28 91% 60% / 0.04))",
+              border: "1px solid hsl(38 92% 50% / 0.3)",
+            }
+          : {
+              background: "linear-gradient(135deg, hsl(28 91% 60% / 0.08), hsl(257 55% 57% / 0.06))",
+              border: "1px solid hsl(28 91% 60% / 0.25)",
+            }
+      }
       data-testid="certificate-card"
     >
       <div
         className="h-12 w-12 rounded-xl flex items-center justify-center flex-shrink-0 relative"
-        style={{ background: "hsl(28 91% 60% / 0.15)", border: "1px solid hsl(28 91% 60% / 0.35)" }}
+        style={
+          pending
+            ? { background: "hsl(38 92% 50% / 0.15)", border: "1px solid hsl(38 92% 50% / 0.35)" }
+            : { background: "hsl(28 91% 60% / 0.15)", border: "1px solid hsl(28 91% 60% / 0.35)" }
+        }
       >
-        <Award className="h-6 w-6" style={{ color: "hsl(28 91% 65%)" }} />
+        <Award
+          className="h-6 w-6"
+          style={{ color: pending ? "hsl(38 92% 60%)" : "hsl(28 91% 65%)" }}
+        />
         <div
           className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center"
-          style={{ background: "hsl(142 71% 45%)", border: "2px solid hsl(240 18% 8%)" }}
+          style={{
+            background: pending ? "hsl(38 92% 50%)" : "hsl(142 71% 45%)",
+            border: "2px solid hsl(240 18% 8%)",
+          }}
         >
-          <CheckCircle2 className="h-2.5 w-2.5 text-white" />
+          {pending ? (
+            <Clock className="h-2.5 w-2.5 text-white" />
+          ) : (
+            <CheckCircle2 className="h-2.5 w-2.5 text-white" />
+          )}
         </div>
       </div>
 
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-0.5">
-          <span
-            className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded"
-            style={{ background: "hsl(28 91% 60% / 0.18)", color: "hsl(28 91% 70%)" }}
-          >
-            Certified
-          </span>
+        <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+          {pending ? (
+            <span
+              className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded inline-flex items-center gap-1"
+              style={{ background: "hsl(38 92% 50% / 0.18)", color: "hsl(38 92% 65%)" }}
+              data-testid="badge-pending-verification"
+            >
+              <Clock className="h-2.5 w-2.5" />
+              Pending verification
+            </span>
+          ) : (
+            <span
+              className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded"
+              style={{ background: "hsl(28 91% 60% / 0.18)", color: "hsl(28 91% 70%)" }}
+            >
+              Certified
+            </span>
+          )}
           <span className="text-xs" style={{ color: "hsl(215 16% 55%)" }}>
             issued {formatDate(cert.issuedAt)}
           </span>
         </div>
+        {pending && (
+          <p className="text-[11px] mt-0.5 mb-1" style={{ color: "hsl(38 92% 65%)" }}>
+            Verify your email to make this certificate live for visitors.
+          </p>
+        )}
         <div className="text-sm font-semibold text-white truncate" data-testid="certificate-card-app-name">
           {cert.appName}
         </div>
