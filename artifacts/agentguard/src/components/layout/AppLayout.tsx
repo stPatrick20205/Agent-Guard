@@ -229,7 +229,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar — static on lg, drawer on mobile */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col min-h-screen transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:z-auto lg:w-56 lg:translate-x-0 lg:flex-shrink-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col h-screen transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:z-auto lg:w-56 lg:h-screen lg:translate-x-0 lg:flex-shrink-0 ${
           drawerOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
         style={{ background: "hsl(240 25% 4%)", borderRight: "1px solid hsl(240 15% 10%)" }}
