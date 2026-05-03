@@ -172,13 +172,4 @@ After OpenAPI changes: `pnpm --filter @workspace/api-spec run codegen`
 
 ## Session table
 
-`connect-pg-simple` stores sessions in the `session` table. After `pnpm --filter @workspace/db run push-force` (or any operation that drops it), recreate it manually — the bundled server can't read `table.sql` from disk:
-
-```sql
-CREATE TABLE IF NOT EXISTS "session" (
-  "sid" varchar PRIMARY KEY NOT NULL COLLATE "default",
-  "sess" json NOT NULL,
-  "expire" timestamp(6) NOT NULL
-);
-CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire");
-```
+`connect-pg-simple` stores sessions in the `session` table, defined in `lib/db/src/schema/sessions.ts` and created by `pnpm --filter @workspace/db run push`. `createTableIfMissing` is disabled — the schema is the source of truth.
