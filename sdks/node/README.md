@@ -45,7 +45,33 @@ new AgentGuard({
   baseUrl?: string;        // default: https://agentguard.dev/api
                            // also read from AGENTGUARD_BASE_URL env var
   timeoutMs?: number;      // default: 5000
+  appName?: string;        // identifies your app in the welcome banner & dashboardUrl
+  quiet?: boolean;         // suppress the one-time welcome banner
+                           // also read from AGENTGUARD_QUIET=1 env var
 })
+```
+
+## Welcome Banner & `dashboardUrl`
+
+The first time your process constructs an `AgentGuard` client, the SDK prints a
+single line to **stderr** so you know it's wired up:
+
+```
+AgentGuard active for "my-app" — view live activity at https://agentguard.dev/dashboard?app=my-app
+```
+
+The banner only prints **once per process** — subsequent `new AgentGuard(...)`
+calls stay silent. Suppress it entirely in production logs by passing
+`quiet: true` or setting `AGENTGUARD_QUIET=1`.
+
+The same URL is exposed as a read-only property so your app can render its own
+in-app pointer (e.g. a popup linking the developer or end user to the live
+AgentGuard activity feed):
+
+```typescript
+const guard = new AgentGuard({ apiKey: "...", appName: "my-app" });
+console.log(guard.dashboardUrl);
+// → https://agentguard.dev/dashboard?app=my-app
 ```
 
 The `baseUrl` is resolved in this order:

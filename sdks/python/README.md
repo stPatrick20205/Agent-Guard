@@ -43,7 +43,34 @@ AgentGuard(
     base_url: str = None,  # default: https://agentguard.dev/api
                            # also read from AGENTGUARD_BASE_URL env var
     timeout: float = 5.0,  # request timeout in seconds
+    app_name: str = None,  # identifies your app in the welcome banner & dashboard_url
+    quiet: bool = False,   # suppress the one-time welcome banner
+                           # also read from AGENTGUARD_QUIET=1 env var
 )
+```
+
+## Welcome Banner & `dashboard_url`
+
+The first time your process constructs an `AgentGuard` client, the SDK logs a
+single line via the standard `logging` module (logger name `agentguard`, level
+`INFO`) so you know it's wired up:
+
+```
+AgentGuard active for "my-app" — view live activity at https://agentguard.dev/dashboard?app=my-app
+```
+
+The banner only fires **once per process** — subsequent `AgentGuard(...)`
+constructions stay silent. Suppress it entirely in production logs by passing
+`quiet=True` or setting `AGENTGUARD_QUIET=1`.
+
+The same URL is exposed as a read-only property so your app can render its own
+in-app pointer (e.g. a popup linking the developer or end user to the live
+AgentGuard activity feed):
+
+```python
+guard = AgentGuard(api_key="...", app_name="my-app")
+print(guard.dashboard_url)
+# → https://agentguard.dev/dashboard?app=my-app
 ```
 
 The `base_url` is resolved in this order:

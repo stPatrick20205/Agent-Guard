@@ -5,6 +5,8 @@ export interface AgentGuardOptions {
   apiKey: string;
   baseUrl?: string;
   timeoutMs?: number;
+  appName?: string;
+  quiet?: boolean;
 }
 
 export interface CheckParams {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Copy, CheckCircle2, Terminal, Code2, Package, Zap, Shield, Book, ExternalLink } from "lucide-react";
+import { Copy, CheckCircle2, Terminal, Code2, Package, Zap, Shield, Book, ExternalLink, Bell } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -416,6 +416,37 @@ export default function Sdk() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Bell className="h-4 w-4 text-muted-foreground" />
+            Welcome banner & dashboard link
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm text-muted-foreground leading-relaxed">
+          <p>
+            The first time your process constructs an <code className="font-mono text-xs bg-muted px-1 py-0.5 rounded">AgentGuard</code> client,
+            the SDK prints a single one-time line so you immediately know it's wired up and where to watch live activity:
+          </p>
+          <CodeBlock code={`AgentGuard active for "my-app" — view live activity at https://agentguard.dev/dashboard?app=my-app`} />
+          <p>
+            Node prints to <strong>stderr</strong>; Python logs at <strong>INFO</strong> on the <code className="font-mono text-xs bg-muted px-1 py-0.5 rounded">agentguard</code> logger.
+            Subsequent instantiations stay silent. Suppress it in production with <code className="font-mono text-xs bg-muted px-1 py-0.5 rounded">quiet: true</code> /
+            <code className="font-mono text-xs bg-muted px-1 py-0.5 rounded ml-1">quiet=True</code> or the <code className="font-mono text-xs bg-muted px-1 py-0.5 rounded">AGENTGUARD_QUIET=1</code> env var.
+          </p>
+          <p>
+            The same URL is exposed as a read-only property so you can render your own in-app pointer:
+          </p>
+          <CodeBlock code={`// Node
+const guard = new AgentGuard({ apiKey: "...", appName: "my-app" });
+console.log(guard.dashboardUrl);
+
+# Python
+guard = AgentGuard(api_key="...", app_name="my-app")
+print(guard.dashboard_url)`} />
+        </CardContent>
+      </Card>
 
       <Card className="border-primary/20 bg-primary/5">
         <CardContent className="p-5">

@@ -9,10 +9,24 @@ const DEFAULT_BASE_URL = "https://agentguard.dev/api";
 const DEFAULT_TIMEOUT_MS = 5_000;
 const MAX_RETRIES = 1;
 
+let _greeted = false;
+
+export function _resetWelcomeBannerForTests(): void {
+  _greeted = false;
+}
+
+function deriveDashboardUrl(baseUrl: string, appName?: string): string {
+  const root = baseUrl.replace(/\/api\/?$/, "").replace(/\/$/, "");
+  const dashboard = `${root}/dashboard`;
+  return appName ? `${dashboard}?app=${encodeURIComponent(appName)}` : dashboard;
+}
+
 export class AgentGuard {
   private readonly apiKey: string;
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
+  private readonly appName?: string;
+  readonly dashboardUrl: string;
 
   constructor(options: AgentGuardOptions) {
     if (!options.apiKey) {
@@ -25,6 +39,21 @@ export class AgentGuard {
       DEFAULT_BASE_URL
     ).replace(/\/$/, "");
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.appName = options.appName;
+    this.dashboardUrl = deriveDashboardUrl(this.baseUrl, this.appName);
+
+    const quiet =
+      options.quiet === true ||
+      process.env["AGENTGUARD_QUIET"] === "1" ||
+      process.env["AGENTGUARD_QUIET"] === "true";
+
+    if (!_greeted && !quiet) {
+      _greeted = true;
+      const label = this.appName ? ` for "${this.appName}"` : "";
+      process.stderr.write(
+        `AgentGuard active${label} \u2014 view live activity at ${this.dashboardUrl}\n`
+      );
+    }
   }
 
   async check(params: CheckParams): Promise<CheckResult> {

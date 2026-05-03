@@ -1,5 +1,8 @@
+import logging
 import os
+import re
 from typing import Any, Optional
+from urllib.parse import quote
 
 import httpx
 
@@ -9,6 +12,35 @@ from .types import CheckResult
 _DEFAULT_BASE_URL = "https://agentguard.dev/api"
 _DEFAULT_TIMEOUT = 5.0
 _MAX_RETRIES = 1
+
+_logger = logging.getLogger("agentguard")
+_greeted = False
+
+
+def _reset_welcome_banner_for_tests() -> None:
+    """Reset the module-level 'greeted' flag. Intended for tests only."""
+    global _greeted
+    _greeted = False
+
+
+def _derive_dashboard_url(base_url: str, app_name: Optional[str]) -> str:
+    root = re.sub(r"/api/?$", "", base_url).rstrip("/")
+    dashboard = f"{root}/dashboard"
+    if app_name:
+        return f"{dashboard}?app={quote(app_name, safe='')}"
+    return dashboard
+
+
+def _maybe_emit_banner(dashboard_url: str, app_name: Optional[str], quiet: bool) -> None:
+    global _greeted
+    if _greeted or quiet:
+        return
+    env_quiet = os.environ.get("AGENTGUARD_QUIET", "").lower() in {"1", "true"}
+    if env_quiet:
+        return
+    _greeted = True
+    label = f' for "{app_name}"' if app_name else ""
+    _logger.info("AgentGuard active%s \u2014 view live activity at %s", label, dashboard_url)
 
 
 class AgentGuard:
@@ -28,6 +60,8 @@ class AgentGuard:
         *,
         base_url: Optional[str] = None,
         timeout: float = _DEFAULT_TIMEOUT,
+        app_name: Optional[str] = None,
+        quiet: bool = False,
     ) -> None:
         if not api_key:
             raise AgentGuardAuthError("api_key is required")
@@ -36,6 +70,19 @@ class AgentGuard:
             base_url or os.environ.get("AGENTGUARD_BASE_URL") or _DEFAULT_BASE_URL
         ).rstrip("/")
         self._timeout = timeout
+        self._app_name = app_name
+        self._dashboard_url = _derive_dashboard_url(self._base_url, app_name)
+        _maybe_emit_banner(self._dashboard_url, app_name, quiet)
+
+    @property
+    def dashboard_url(self) -> str:
+        """Public URL to the AgentGuard dashboard for this app.
+
+        Apps can use this to render their own in-app pointer (e.g. a popup or
+        link) so the developer or end user can jump straight to the live
+        AgentGuard activity feed.
+        """
+        return self._dashboard_url
 
     def check(
         self,
