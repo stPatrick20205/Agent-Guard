@@ -38,8 +38,9 @@ export default function Login() {
   };
 
   const handleDemoLogin = () => {
-    setEmail(DEMO_EMAIL);
-    setPassword(DEMO_PASSWORD);
+    // Submit directly without populating the form fields, otherwise the
+    // browser will offer to save the demo credentials and autofill them
+    // for everyone who visits the page later.
     submitLogin({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
   };
 
@@ -95,13 +96,16 @@ export default function Login() {
                 style={{ border: "1px solid hsl(240 15% 18%)", background: "hsl(240 20% 6%)" }}>
                 <input
                   id="email"
+                  name="ag_login_email"
                   type="email"
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoFocus
-                  autoComplete="email"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
                   className="w-full px-4 py-3 bg-transparent text-sm text-white placeholder-muted-foreground outline-none rounded-lg font-mono"
                 />
               </div>
@@ -115,12 +119,15 @@ export default function Login() {
                 style={{ border: "1px solid hsl(240 15% 18%)", background: "hsl(240 20% 6%)" }}>
                 <input
                   id="password"
+                  name="ag_login_password"
                   type="password"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  autoComplete="current-password"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
                   className="w-full px-4 py-3 bg-transparent text-sm text-white placeholder-muted-foreground outline-none rounded-lg"
                 />
               </div>
