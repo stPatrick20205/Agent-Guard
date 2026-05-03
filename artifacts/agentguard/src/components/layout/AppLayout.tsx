@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, List, Settings2, Key, Code2, Award,
+  LayoutDashboard, List, Settings2, Key, Code2, Award, Boxes,
   LogOut, Loader2, Menu, X, Crown, BadgeCheck
 } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ const NAV_SECTIONS = [
     label: "Overview",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/apps", label: "Apps", icon: Boxes },
       { href: "/logs", label: "Action Logs", icon: List },
     ],
   },

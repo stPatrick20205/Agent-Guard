@@ -409,6 +409,58 @@ export const GetAiSummaryResponse = zod.object({
 });
 
 /**
+ * @summary List all apps that have called this workspace's firewall
+ */
+export const ListAppsResponse = zod.object({
+  apps: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      category: zod.string().nullable(),
+      status: zod.string().describe("active | paused | revoked"),
+      totalActions: zod.number(),
+      blockedActions: zod.number(),
+      allowedActions: zod.number(),
+      blockRate: zod.number().describe("blockedActions \/ totalActions, 0..1"),
+      firstSeenAt: zod.coerce.date(),
+      lastSeenAt: zod.coerce.date(),
+      certificate: zod
+        .object({
+          uid: zod.string(),
+          issuedAt: zod.coerce.date(),
+        })
+        .nullable(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get a single app by id
+ */
+export const GetAppParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetAppResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  category: zod.string().nullable(),
+  status: zod.string().describe("active | paused | revoked"),
+  totalActions: zod.number(),
+  blockedActions: zod.number(),
+  allowedActions: zod.number(),
+  blockRate: zod.number().describe("blockedActions \/ totalActions, 0..1"),
+  firstSeenAt: zod.coerce.date(),
+  lastSeenAt: zod.coerce.date(),
+  certificate: zod
+    .object({
+      uid: zod.string(),
+      issuedAt: zod.coerce.date(),
+    })
+    .nullable(),
+});
+
+/**
  * @summary Get the current workspace certificate (if issued)
  */
 export const GetMyCertificateResponse = zod.object({
@@ -417,6 +469,12 @@ export const GetMyCertificateResponse = zod.object({
   appName: zod.string(),
   issuedAt: zod.coerce.date(),
   workspaceId: zod.number(),
+  appId: zod
+    .number()
+    .nullish()
+    .describe(
+      "The id of the app this certificate is bound to. Null for legacy workspace-level certs.",
+    ),
   pendingVerification: zod
     .boolean()
     .describe(
@@ -437,6 +495,12 @@ export const GetPublicCertificateResponse = zod.object({
   appName: zod.string(),
   issuedAt: zod.coerce.date(),
   workspaceId: zod.number(),
+  appId: zod
+    .number()
+    .nullish()
+    .describe(
+      "The id of the app this certificate is bound to. Null for legacy workspace-level certs.",
+    ),
   pendingVerification: zod
     .boolean()
     .describe(

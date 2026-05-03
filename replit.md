@@ -32,11 +32,12 @@
 | Table | Purpose |
 |-------|---------|
 | `users` | User accounts (email + bcrypt hash) |
-| `workspaces` | One workspace per user |
+| `workspaces` | One workspace per user (carries legacy single `appName`) |
+| `apps` | Auto-discovered apps per workspace. Upserted by `lib/apps.ts:upsertApp()` on every firewall request (incl. rate-limit branch). Unique `(workspace_id, name)`. Tracks `totalActions`, `blockedActions`, `firstSeenAt`, `lastSeenAt`, `status`. Powers the `/apps` dashboard and per-app certificates. |
 | `api_keys` | Hashed API keys (bcrypt), one per workspace |
 | `rules` | Security rule toggles per workspace |
 | `action_logs` | Firewall decision logs |
-| `certificates` | Verification certificates |
+| `certificates` | Per-app verification certificates. Nullable `app_id` for legacy/workspace-level certs. Two **partial unique indexes** to enforce uniqueness across both forms: `(workspace_id, app_id) WHERE app_id IS NOT NULL` (per-app) AND `(workspace_id) WHERE app_id IS NULL` (legacy/workspace-level — guards against multiple-NULLs race). `ensureCertificate()` takes `{appId, appName}`. `/certificates/me` returns the most-recently-issued cert for the workspace (deterministic via `desc(issuedAt)`). |
 | `rate_limit_buckets` | Rate limit tracking |
 | `session` | express-session store (auto-created) |
 
@@ -53,8 +54,11 @@ All endpoints under `/api`:
 - `GET /logs` — paginated action logs with filters
 - `GET /rules` / `PUT /rules` — get/update security rules
 - `GET /stats` — dashboard statistics
-- `GET /certificates/me` — get workspace certificate (auto-issued after 1st action)
+- `GET /certificates/me` — get workspace certificate (auto-issued after 1st action; deterministic = most-recent)
 - `GET /certificates/public/:uid` — public certificate lookup
+- `GET /apps` — list auto-discovered apps (totals/blocked/firstSeen/lastSeen + per-app cert)
+- `GET /apps/:id` — single app detail
+- `GET /logs/stream` — **SSE live feed** (events: `hello`, `log`, `ping` every 25s). Backed by in-process `lib/eventBus.ts` (per-workspace channel). Wired by `firewall.ts:publishLog()` at all 3 log-insertion sites. Frontend hook `hooks/useLogStream.ts` mounts on `/dashboard` and merges new logs into the react-query `/api/stats` cache for true real-time updates (replaces 15s polling reliance).
 - `GET /settings` / `PUT /settings` — workspace settings
 
 ### Firewall engine
@@ -90,6 +94,7 @@ All endpoints under `/api`:
 | `/rules` | Security rule toggles |
 | `/api-keys` | API key management |
 | `/sdk` | SDK setup guide |
+| `/apps` | Auto-discovered apps (cards: status, totals/blocked/blockRate, first-seen, last-seen, per-app cert link) |
 | `/certificates` | Verification certificate |
 | `/settings` | Workspace settings |
 

@@ -12,6 +12,7 @@ import Rules from "@/pages/Rules";
 import ApiKeys from "@/pages/ApiKeys";
 import Sdk from "@/pages/Sdk";
 import Certificates from "@/pages/Certificates";
+import Apps from "@/pages/Apps";
 import VerifyCertificate from "@/pages/VerifyCertificate";
 import VerifyEmail from "@/pages/VerifyEmail";
 import Settings from "@/pages/Settings";
@@ -32,6 +33,7 @@ function AuthenticatedRoutes() {
     <AppLayout>
       <Switch>
         <Route path="/dashboard" component={Dashboard} />
+        <Route path="/apps" component={Apps} />
         <Route path="/logs" component={Logs} />
         <Route path="/rules" component={Rules} />
         <Route path="/api-keys" component={ApiKeys} />

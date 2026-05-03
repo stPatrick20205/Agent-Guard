@@ -233,8 +233,43 @@ export interface Certificate {
   appName: string;
   issuedAt: string;
   workspaceId: number;
+  /**
+   * The id of the app this certificate is bound to. Null for legacy workspace-level certs.
+   * @nullable
+   */
+  appId?: number | null;
   /** True when the workspace owner has not yet verified their email — the public badge stays muted until they do. */
   pendingVerification: boolean;
+}
+
+/**
+ * @nullable
+ */
+export type AppCertificate = {
+  uid: string;
+  issuedAt: string;
+} | null;
+
+export interface App {
+  id: number;
+  name: string;
+  /** @nullable */
+  category: string | null;
+  /** active | paused | revoked */
+  status: string;
+  totalActions: number;
+  blockedActions: number;
+  allowedActions: number;
+  /** blockedActions / totalActions, 0..1 */
+  blockRate: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  /** @nullable */
+  certificate: AppCertificate;
+}
+
+export interface AppsResponse {
+  apps: App[];
 }
 
 export interface WorkspaceSettings {

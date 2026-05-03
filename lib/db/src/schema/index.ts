@@ -1,5 +1,6 @@
 export * from "./users";
 export * from "./workspaces";
+export * from "./apps";
 export * from "./api_keys";
 export * from "./rules";
 export * from "./action_logs";

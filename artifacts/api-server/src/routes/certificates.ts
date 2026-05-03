@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, certificatesTable, usersTable, workspacesTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import "../lib/sessionTypes";
 
@@ -13,6 +13,7 @@ function formatCertificate(c: typeof certificatesTable.$inferSelect, opts?: { pe
     appName: c.appName,
     issuedAt: c.issuedAt,
     workspaceId: c.workspaceId,
+    appId: c.appId,
     pendingVerification: opts?.pendingVerification ?? false,
   };
 }
@@ -21,10 +22,15 @@ router.get("/certificates/me", requireAuth, async (req, res): Promise<void> => {
   const workspaceId = req.session.workspaceId!;
   const userId = req.session.userId!;
 
+  // Deterministic selection: prefer the most-recently-issued cert for this
+  // workspace. With per-app + legacy coexistence, the newest one is what the
+  // owner most likely wants to surface on their dashboard / share button.
   const [cert] = await db
     .select()
     .from(certificatesTable)
-    .where(eq(certificatesTable.workspaceId, workspaceId));
+    .where(eq(certificatesTable.workspaceId, workspaceId))
+    .orderBy(desc(certificatesTable.issuedAt))
+    .limit(1);
 
   if (!cert) {
     res.status(404).json({

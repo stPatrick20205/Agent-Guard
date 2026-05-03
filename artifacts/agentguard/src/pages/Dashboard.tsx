@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useGetStats, useGetMe, type ActionLog } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLogStream } from "@/hooks/useLogStream";
 import { Link } from "wouter";
 import { AiSummaryCard } from "@/components/dashboard/AiSummaryCard";
 import { ActivityTimeline } from "@/components/dashboard/ActivityTimeline";
@@ -323,6 +324,8 @@ export default function Dashboard() {
   const { data: me } = useGetMe();
   const { data: stats, isLoading } = useGetStats();
   const [selectedLog, setSelectedLog] = useState<ActionLog | null>(null);
+  // Real-time updates: SSE stream merges new logs into the cache
+  useLogStream();
 
   const STAT_CARDS = stats ? [
     {

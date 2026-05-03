@@ -12,6 +12,11 @@ export interface Certificate {
   appName: string;
   issuedAt: Date;
   workspaceId: number;
+  /**
+   * The id of the app this certificate is bound to. Null for legacy workspace-level certs.
+   * @nullable
+   */
+  appId?: number | null;
   /** True when the workspace owner has not yet verified their email — the public badge stays muted until they do. */
   pendingVerification: boolean;
 }

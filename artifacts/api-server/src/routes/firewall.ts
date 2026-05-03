@@ -7,9 +7,28 @@ import { runFirewall } from "../lib/firewall";
 import { requireAuth } from "../middlewares/requireAuth";
 import { sendDecisionAlert, buildLogDeepLink } from "../lib/email";
 import { ensureCertificate } from "../lib/certificates";
+import { upsertApp } from "../lib/apps";
+import { publishLog } from "../lib/eventBus";
 import { enrichLogInBackground } from "../lib/aiExplain";
 import { logger } from "../lib/logger";
 import "../lib/sessionTypes";
+
+function serialiseLogForStream(l: typeof actionLogsTable.$inferSelect) {
+  return {
+    id: l.id,
+    appName: l.appName,
+    agentId: l.agentId,
+    appUserId: l.appUserId,
+    action: l.action,
+    riskLevel: l.riskLevel,
+    decision: l.decision,
+    reason: l.reason,
+    promptInjectionDetected: l.promptInjectionDetected,
+    aiRiskExplanation: l.aiRiskExplanation,
+    aiSuggestedFix: l.aiSuggestedFix,
+    createdAt: l.createdAt,
+  };
+}
 
 void rateLimitBucketsTable;
 
@@ -127,7 +146,16 @@ router.post("/firewall/execute", async (req, res): Promise<void> => {
           promptInjectionDetected: false,
           payloadJson: payload,
         }, logger);
+        publishLog(workspaceId, serialiseLogForStream(log));
       }
+
+      // Auto-discover the app even when rate-limited so counters stay accurate
+      await upsertApp({
+        workspaceId,
+        name: appName ?? workspace?.appName ?? null,
+        decision: "block",
+        logger,
+      });
 
       if (workspace?.emailAlertsEnabled) {
         const [user] = await db.select().from(usersTable).where(eq(usersTable.id, workspace.userId));
@@ -202,10 +230,23 @@ router.post("/firewall/execute", async (req, res): Promise<void> => {
       payloadJson: payload,
     }, logger);
   }
+  if (log) publishLog(workspaceId, serialiseLogForStream(log));
+
+  const effectiveAppName = appName ?? workspace?.appName ?? null;
+  const appRow = await upsertApp({
+    workspaceId,
+    name: effectiveAppName,
+    decision: result.decision,
+    logger,
+  });
 
   if (result.decision === "allow") {
-    void ensureCertificate(workspaceId, "allow", logger).catch((err) => {
-      logger.warn({ err, workspaceId }, "[firewall] ensureCertificate failed");
+    void ensureCertificate(workspaceId, "allow", {
+      appId: appRow?.id ?? null,
+      appName: effectiveAppName,
+      logger,
+    }).catch((err) => {
+      logger.warn({ err, workspaceId, appId: appRow?.id }, "[firewall] ensureCertificate failed");
     });
   }
 
@@ -312,9 +353,22 @@ router.post("/firewall/demo", requireAuth, async (req, res): Promise<void> => {
       payloadJson: payload,
     }, logger);
   }
+  if (log) publishLog(workspaceId, serialiseLogForStream(log));
+
+  const demoAppName = workspace?.appName ?? "dashboard-demo";
+  const demoAppRow = await upsertApp({
+    workspaceId,
+    name: demoAppName,
+    decision: result.decision,
+    logger,
+  });
 
   if (result.decision === "allow") {
-    void ensureCertificate(workspaceId, "allow", logger).catch((err) => {
+    void ensureCertificate(workspaceId, "allow", {
+      appId: demoAppRow?.id ?? null,
+      appName: demoAppName,
+      logger,
+    }).catch((err) => {
       logger.warn({ err, workspaceId }, "[firewall demo] ensureCertificate failed");
     });
   }

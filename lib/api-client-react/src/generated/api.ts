@@ -26,6 +26,8 @@ import type {
   AiSummary,
   ApiKey,
   ApiKeyRegenerated,
+  App,
+  AppsResponse,
   AskAiRequest,
   AuthCredentials,
   AuthResponse,
@@ -1607,6 +1609,226 @@ export function useGetAiSummary<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetAiSummaryQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List all apps that have called this workspace's firewall
+ */
+export const getListAppsUrl = () => {
+  return `/api/apps`;
+};
+
+export const listApps = async (
+  options?: RequestInit,
+): Promise<AppsResponse> => {
+  return customFetch<AppsResponse>(getListAppsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAppsQueryKey = () => {
+  return [`/api/apps`] as const;
+};
+
+export const getListAppsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listApps>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listApps>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAppsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listApps>>> = ({
+    signal,
+  }) => listApps({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listApps>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAppsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listApps>>
+>;
+export type ListAppsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary List all apps that have called this workspace's firewall
+ */
+
+export function useListApps<
+  TData = Awaited<ReturnType<typeof listApps>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listApps>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAppsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get a single app by id
+ */
+export const getGetAppUrl = (id: number) => {
+  return `/api/apps/${id}`;
+};
+
+export const getApp = async (
+  id: number,
+  options?: RequestInit,
+): Promise<App> => {
+  return customFetch<App>(getGetAppUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAppQueryKey = (id: number) => {
+  return [`/api/apps/${id}`] as const;
+};
+
+export const getGetAppQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApp>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getApp>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAppQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApp>>> = ({
+    signal,
+  }) => getApp(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getApp>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetAppQueryResult = NonNullable<Awaited<ReturnType<typeof getApp>>>;
+export type GetAppQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a single app by id
+ */
+
+export function useGetApp<
+  TData = Awaited<ReturnType<typeof getApp>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getApp>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAppQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Long-lived SSE endpoint that emits a `log` event for every new action log
+recorded for this workspace, plus a `ping` event every 25 seconds to keep
+intermediaries from closing the connection. Clients should subscribe with
+`EventSource` and listen for `log`. Reconnect on close.
+
+ * @summary Server-Sent Events stream of new action logs as they arrive
+ */
+export const getStreamLogsUrl = () => {
+  return `/api/logs/stream`;
+};
+
+export const streamLogs = async (options?: RequestInit): Promise<string> => {
+  return customFetch<string>(getStreamLogsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getStreamLogsQueryKey = () => {
+  return [`/api/logs/stream`] as const;
+};
+
+export const getStreamLogsQueryOptions = <
+  TData = Awaited<ReturnType<typeof streamLogs>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof streamLogs>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getStreamLogsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof streamLogs>>> = ({
+    signal,
+  }) => streamLogs({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof streamLogs>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type StreamLogsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof streamLogs>>
+>;
+export type StreamLogsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Server-Sent Events stream of new action logs as they arrive
+ */
+
+export function useStreamLogs<
+  TData = Awaited<ReturnType<typeof streamLogs>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof streamLogs>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getStreamLogsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
