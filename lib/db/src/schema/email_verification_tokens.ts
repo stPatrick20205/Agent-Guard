@@ -9,6 +9,7 @@ export const emailVerificationTokensTable = pgTable(
       .notNull()
       .references(() => usersTable.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull().unique(),
+    pendingEmail: text("pending_email"),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     consumedAt: timestamp("consumed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

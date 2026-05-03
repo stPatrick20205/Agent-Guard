@@ -27,12 +27,23 @@ export const EmailVerificationResultStatus = {
   already_verified: "already_verified",
   expired: "expired",
   invalid: "invalid",
+  email_taken: "email_taken",
 } as const;
 
 export interface EmailVerificationResult {
   status: EmailVerificationResultStatus;
   /** @nullable */
   email: string | null;
+}
+
+export interface ChangeEmailPayload {
+  newEmail: string;
+}
+
+export interface ChangeEmailResult {
+  sent: boolean;
+  pendingEmail: string;
+  cooldownSecondsRemaining: number;
 }
 
 export interface AuthCredentials {

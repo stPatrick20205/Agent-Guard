@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import bcrypt from "bcryptjs";
 import { db } from "@workspace/db";
 import { usersTable, workspacesTable, rulesTable, apiKeysTable } from "@workspace/db";
-import { SignupBody, LoginBody } from "@workspace/api-zod";
+import { SignupBody, LoginBody, ChangeEmailBody } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { generateApiKey } from "../lib/apiKeys";
@@ -183,6 +183,52 @@ router.post("/auth/email/resend", requireAuth, async (req, res): Promise<void> =
     res.json({ sent: true, alreadyVerified: false, cooldownSecondsRemaining: 60 });
   } catch (err) {
     logger.error({ err, userId }, "[auth] resend verification email failed");
+    res.status(500).json({ error: "Failed to send verification email" });
+  }
+});
+
+const lastChangeAt = new Map<number, number>();
+
+router.post("/auth/email/change", requireAuth, async (req, res): Promise<void> => {
+  const parsed = ChangeEmailBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const userId = req.session.userId!;
+  const newEmail = parsed.data.newEmail.trim().toLowerCase();
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) {
+    res.status(401).json({ error: "Session invalid" });
+    return;
+  }
+
+  if (user.email === newEmail) {
+    res.status(400).json({ error: "That's already your current email." });
+    return;
+  }
+
+  const [conflict] = await db.select().from(usersTable).where(eq(usersTable.email, newEmail));
+  if (conflict) {
+    res.status(400).json({ error: "That email is already in use." });
+    return;
+  }
+
+  const last = lastChangeAt.get(userId) ?? 0;
+  const elapsed = Date.now() - last;
+  if (elapsed < RESEND_COOLDOWN_MS) {
+    const remaining = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
+    res.status(429).json({ error: `Please wait ${remaining}s before requesting another change-email link.` });
+    return;
+  }
+  lastChangeAt.set(userId, Date.now());
+
+  try {
+    await createAndSendVerificationEmail(user.id, newEmail, logger, { pendingEmail: newEmail });
+    res.json({ sent: true, pendingEmail: newEmail, cooldownSecondsRemaining: 60 });
+  } catch (err) {
+    logger.error({ err, userId }, "[auth] change-email send failed");
     res.status(500).json({ error: "Failed to send verification email" });
   }
 });

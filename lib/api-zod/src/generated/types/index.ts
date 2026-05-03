@@ -27,6 +27,8 @@ export * from "./askAiRequest";
 export * from "./authCredentials";
 export * from "./authResponse";
 export * from "./certificate";
+export * from "./changeEmailPayload";
+export * from "./changeEmailResult";
 export * from "./emailVerificationResult";
 export * from "./emailVerificationResultStatus";
 export * from "./emailVerificationStatus";

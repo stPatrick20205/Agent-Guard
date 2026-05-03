@@ -454,6 +454,19 @@ export const ResendVerificationEmailResponse = zod.object({
 });
 
 /**
+ * @summary Request a verification link to change the account email
+ */
+export const ChangeEmailBody = zod.object({
+  newEmail: zod.string().email(),
+});
+
+export const ChangeEmailResponse = zod.object({
+  sent: zod.boolean(),
+  pendingEmail: zod.string(),
+  cooldownSecondsRemaining: zod.number(),
+});
+
+/**
  * @summary Verify an email using a one-time token
  */
 export const VerifyEmailQueryParams = zod.object({
@@ -461,7 +474,13 @@ export const VerifyEmailQueryParams = zod.object({
 });
 
 export const VerifyEmailResponse = zod.object({
-  status: zod.enum(["verified", "already_verified", "expired", "invalid"]),
+  status: zod.enum([
+    "verified",
+    "already_verified",
+    "expired",
+    "invalid",
+    "email_taken",
+  ]),
   email: zod.string().nullable(),
 });
 

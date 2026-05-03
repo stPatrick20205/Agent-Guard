@@ -575,6 +575,43 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /auth/email/change:
+    post:
+      operationId: changeEmail
+      tags: [auth]
+      summary: Request a verification link to change the account email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeEmailPayload"
+      responses:
+        "200":
+          description: Verification link sent to the new address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeEmailResult"
+        "400":
+          description: Invalid email or already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too many requests — try again later
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /auth/email/verify:
     get:
       operationId: verifyEmail
@@ -668,10 +705,29 @@ components:
       properties:
         status:
           type: string
-          enum: [verified, already_verified, expired, invalid]
+          enum: [verified, already_verified, expired, invalid, email_taken]
         email:
           type: ["string", "null"]
       required: [status, email]
+
+    ChangeEmailPayload:
+      type: object
+      properties:
+        newEmail:
+          type: string
+          format: email
+      required: [newEmail]
+
+    ChangeEmailResult:
+      type: object
+      properties:
+        sent:
+          type: boolean
+        pendingEmail:
+          type: string
+        cooldownSecondsRemaining:
+          type: integer
+      required: [sent, pendingEmail, cooldownSecondsRemaining]
 
     AuthCredentials:
       type: object

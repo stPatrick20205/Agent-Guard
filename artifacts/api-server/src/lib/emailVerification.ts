@@ -23,6 +23,7 @@ export async function createAndSendVerificationEmail(
   userId: number,
   email: string,
   logger: Logger,
+  options: { pendingEmail?: string } = {},
 ): Promise<{ sent: boolean }> {
   const token = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashToken(token);
@@ -42,6 +43,7 @@ export async function createAndSendVerificationEmail(
     await tx.insert(emailVerificationTokensTable).values({
       userId,
       tokenHash,
+      pendingEmail: options.pendingEmail ?? null,
       expiresAt,
     });
   });
@@ -57,7 +59,8 @@ export type VerificationOutcome =
   | { status: "verified"; email: string }
   | { status: "already_verified"; email: string }
   | { status: "expired"; email: string | null }
-  | { status: "invalid"; email: null };
+  | { status: "invalid"; email: null }
+  | { status: "email_taken"; email: string | null };
 
 export async function consumeVerificationToken(token: string): Promise<VerificationOutcome> {
   if (!token || typeof token !== "string") return { status: "invalid", email: null };
@@ -73,15 +76,60 @@ export async function consumeVerificationToken(token: string): Promise<Verificat
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, row.userId));
   if (!user) return { status: "invalid", email: null };
 
-  if (user.emailVerifiedAt) {
+  const isChange = !!row.pendingEmail;
+
+  if (!isChange && user.emailVerifiedAt) {
     return { status: "already_verified", email: user.email };
   }
 
   if (row.consumedAt || row.expiresAt.getTime() < Date.now()) {
-    return { status: "expired", email: user.email };
+    return { status: "expired", email: isChange ? row.pendingEmail : user.email };
   }
 
   const now = new Date();
+
+  if (isChange) {
+    const pendingEmail = row.pendingEmail!;
+    // If the user already swapped to this email some other way, just consume.
+    if (user.email !== pendingEmail) {
+      const conflict = await db.select().from(usersTable).where(eq(usersTable.email, pendingEmail));
+      if (conflict.length > 0) {
+        await db
+          .update(emailVerificationTokensTable)
+          .set({ consumedAt: now })
+          .where(eq(emailVerificationTokensTable.id, row.id));
+        return { status: "email_taken", email: pendingEmail };
+      }
+    }
+
+    try {
+      await db.transaction(async (tx) => {
+        await tx
+          .update(usersTable)
+          .set({ email: pendingEmail, emailVerifiedAt: now })
+          .where(eq(usersTable.id, user.id));
+        await tx
+          .update(emailVerificationTokensTable)
+          .set({ consumedAt: now })
+          .where(eq(emailVerificationTokensTable.id, row.id));
+      });
+    } catch (err) {
+      // Race: another account claimed the email between the pre-check and the
+      // update. Postgres unique violation = code "23505".
+      const code = (err as { code?: string } | null)?.code;
+      if (code === "23505") {
+        await db
+          .update(emailVerificationTokensTable)
+          .set({ consumedAt: now })
+          .where(eq(emailVerificationTokensTable.id, row.id));
+        return { status: "email_taken", email: pendingEmail };
+      }
+      throw err;
+    }
+
+    return { status: "verified", email: pendingEmail };
+  }
+
   await db.transaction(async (tx) => {
     await tx
       .update(usersTable)

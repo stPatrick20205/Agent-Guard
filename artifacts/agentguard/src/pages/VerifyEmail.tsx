@@ -5,7 +5,7 @@ import { CheckCircle2, AlertTriangle, Loader2, Mail, ArrowRight } from "lucide-r
 import { useQueryClient } from "@tanstack/react-query";
 import { verifyEmail, getGetMeQueryKey } from "@workspace/api-client-react";
 
-type Status = "loading" | "verified" | "already_verified" | "expired" | "invalid";
+type Status = "loading" | "verified" | "already_verified" | "expired" | "invalid" | "email_taken";
 
 export default function VerifyEmail() {
   const [, params] = useRoute("/verify-email/:token");
@@ -43,6 +43,7 @@ export default function VerifyEmail() {
     already_verified: { icon: CheckCircle2, color: "hsl(142 71% 55%)", title: "Already verified", body: "Your email was already confirmed — you're all set.", spin: false },
     expired: { icon: AlertTriangle, color: "hsl(45 93% 60%)", title: "Link expired", body: "This verification link has expired. Open the dashboard and click \"Resend email\" to get a fresh one.", spin: false },
     invalid: { icon: AlertTriangle, color: "hsl(0 84% 65%)", title: "Invalid link", body: "We couldn't recognise this verification link. Try requesting a new one from the dashboard.", spin: false },
+    email_taken: { icon: AlertTriangle, color: "hsl(0 84% 65%)", title: "Email already in use", body: "Someone else claimed that email after you requested the change. Pick a different address from Settings.", spin: false },
   }[status];
 
   const Icon = config.icon;

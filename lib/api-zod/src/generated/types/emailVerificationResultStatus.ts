@@ -14,4 +14,5 @@ export const EmailVerificationResultStatus = {
   already_verified: "already_verified",
   expired: "expired",
   invalid: "invalid",
+  email_taken: "email_taken",
 } as const;

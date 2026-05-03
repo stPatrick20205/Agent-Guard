@@ -30,6 +30,8 @@ import type {
   AuthCredentials,
   AuthResponse,
   Certificate,
+  ChangeEmailPayload,
+  ChangeEmailResult,
   EmailVerificationResult,
   EmailVerificationStatus,
   ErrorResponse,
@@ -1855,6 +1857,92 @@ export const useResendVerificationEmail = <
   TContext
 > => {
   return useMutation(getResendVerificationEmailMutationOptions(options));
+};
+
+/**
+ * @summary Request a verification link to change the account email
+ */
+export const getChangeEmailUrl = () => {
+  return `/api/auth/email/change`;
+};
+
+export const changeEmail = async (
+  changeEmailPayload: ChangeEmailPayload,
+  options?: RequestInit,
+): Promise<ChangeEmailResult> => {
+  return customFetch<ChangeEmailResult>(getChangeEmailUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(changeEmailPayload),
+  });
+};
+
+export const getChangeEmailMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof changeEmail>>,
+    TError,
+    { data: BodyType<ChangeEmailPayload> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof changeEmail>>,
+  TError,
+  { data: BodyType<ChangeEmailPayload> },
+  TContext
+> => {
+  const mutationKey = ["changeEmail"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof changeEmail>>,
+    { data: BodyType<ChangeEmailPayload> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return changeEmail(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ChangeEmailMutationResult = NonNullable<
+  Awaited<ReturnType<typeof changeEmail>>
+>;
+export type ChangeEmailMutationBody = BodyType<ChangeEmailPayload>;
+export type ChangeEmailMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Request a verification link to change the account email
+ */
+export const useChangeEmail = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof changeEmail>>,
+    TError,
+    { data: BodyType<ChangeEmailPayload> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof changeEmail>>,
+  TError,
+  { data: BodyType<ChangeEmailPayload> },
+  TContext
+> => {
+  return useMutation(getChangeEmailMutationOptions(options));
 };
 
 /**
