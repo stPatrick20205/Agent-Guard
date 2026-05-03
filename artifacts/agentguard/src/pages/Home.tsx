@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, useInView, useReducedMotion, type Variants } from "framer-motion";
 import { Link } from "wouter";
+import { useGetPublicStats } from "@workspace/api-client-react";
 import {
   Shield, ArrowRight, Lock, Eye, Zap,
   CheckCircle2, Code2, Terminal,
@@ -209,7 +210,28 @@ const TICKER_EVENTS = [
 ];
 
 function ThreatTicker() {
-  const events = [...TICKER_EVENTS, ...TICKER_EVENTS];
+  // Pull last 20 anonymised firewall decisions across the whole platform.
+  // Refetch every 30s (matches server cache TTL). Falls back to the curated
+  // demo events if there's no live data yet (fresh deploy / network error).
+  const { data } = useGetPublicStats({
+    query: {
+      refetchInterval: 30_000,
+      staleTime: 30_000,
+      retry: 1,
+    },
+  });
+
+  const liveEvents = (data?.recentEvents ?? [])
+    .filter((e) => e.action && e.decision)
+    .map((e) => ({
+      decision: e.decision.toUpperCase(),
+      action: e.action,
+      reason: e.reason ?? "Decision recorded",
+      type: e.decision === "block" ? "block" : e.decision === "review" ? "review" : "allow",
+    }));
+
+  const source = liveEvents.length >= 4 ? liveEvents : TICKER_EVENTS;
+  const events = [...source, ...source];
   const clr = (t: string) => t === "block"
     ? { bg: "hsl(0 84% 60% / 0.12)", text: "hsl(0 84% 65%)", border: "hsl(0 84% 60% / 0.20)" }
     : t === "allow"

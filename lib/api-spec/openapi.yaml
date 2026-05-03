@@ -306,6 +306,20 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /stats/public:
+    get:
+      operationId: getPublicStats
+      tags: [stats]
+      summary: Public, anonymised aggregate firewall stats for the marketing site
+      security: []
+      responses:
+        "200":
+          description: Public aggregate stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStats"
+
   /stats:
     get:
       operationId: getStats
@@ -1017,6 +1031,37 @@ components:
           type: boolean
         blockSensitiveExfiltration:
           type: boolean
+
+    PublicStats:
+      type: object
+      description: Public, anonymised firewall stats aggregated across all workspaces.
+      properties:
+        totalActions:
+          type: integer
+        totalBlocked:
+          type: integer
+        workspaces:
+          type: integer
+        recentEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicStatsEvent"
+      required: [totalActions, totalBlocked, workspaces, recentEvents]
+
+    PublicStatsEvent:
+      type: object
+      properties:
+        decision:
+          type: string
+          description: allow | block | review
+        action:
+          type: string
+        reason:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required: [decision, action, createdAt]
 
     Stats:
       type: object

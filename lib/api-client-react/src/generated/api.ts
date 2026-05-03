@@ -43,6 +43,7 @@ import type {
   HealthStatus,
   LogExplanation,
   LogsResponse,
+  PublicStats,
   Rules,
   RulesUpdate,
   Stats,
@@ -1006,6 +1007,81 @@ export const useUpdateRules = <
 > => {
   return useMutation(getUpdateRulesMutationOptions(options));
 };
+
+/**
+ * @summary Public, anonymised aggregate firewall stats for the marketing site
+ */
+export const getGetPublicStatsUrl = () => {
+  return `/api/stats/public`;
+};
+
+export const getPublicStats = async (
+  options?: RequestInit,
+): Promise<PublicStats> => {
+  return customFetch<PublicStats>(getGetPublicStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPublicStatsQueryKey = () => {
+  return [`/api/stats/public`] as const;
+};
+
+export const getGetPublicStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPublicStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPublicStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPublicStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicStats>>> = ({
+    signal,
+  }) => getPublicStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPublicStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPublicStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPublicStats>>
+>;
+export type GetPublicStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Public, anonymised aggregate firewall stats for the marketing site
+ */
+
+export function useGetPublicStats<
+  TData = Awaited<ReturnType<typeof getPublicStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPublicStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPublicStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get dashboard statistics

@@ -216,6 +216,25 @@ export interface RulesUpdate {
   blockSensitiveExfiltration?: boolean;
 }
 
+export interface PublicStatsEvent {
+  /** allow | block | review */
+  decision: string;
+  action: string;
+  /** @nullable */
+  reason?: string | null;
+  createdAt: string;
+}
+
+/**
+ * Public, anonymised firewall stats aggregated across all workspaces.
+ */
+export interface PublicStats {
+  totalActions: number;
+  totalBlocked: number;
+  workspaces: number;
+  recentEvents: PublicStatsEvent[];
+}
+
 export interface Stats {
   total: number;
   allowed: number;

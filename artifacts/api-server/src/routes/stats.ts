@@ -1,10 +1,57 @@
 import { Router, type IRouter } from "express";
-import { db, actionLogsTable } from "@workspace/db";
+import { db, actionLogsTable, workspacesTable } from "@workspace/db";
 import { eq, and, desc, count, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import "../lib/sessionTypes";
 
 const router: IRouter = Router();
+
+// Public, unauthenticated aggregate stats for the marketing landing page.
+// Anonymised: never returns workspaceId, appUserId, agentId, or payloads.
+// Cached in-process for 30s so a viral landing-page surge can't hammer the DB.
+let publicStatsCache: { at: number; body: unknown } | null = null;
+const PUBLIC_STATS_TTL_MS = 30_000;
+
+router.get("/stats/public", async (_req, res): Promise<void> => {
+  if (publicStatsCache && Date.now() - publicStatsCache.at < PUBLIC_STATS_TTL_MS) {
+    res.json(publicStatsCache.body);
+    return;
+  }
+
+  const [{ total }] = await db.select({ total: count() }).from(actionLogsTable);
+  const [{ blocked }] = await db
+    .select({ blocked: count() })
+    .from(actionLogsTable)
+    .where(eq(actionLogsTable.decision, "block"));
+  const [{ workspaces }] = await db.select({ workspaces: count() }).from(workspacesTable);
+
+  // Last 20 decisions across the platform — anonymised projection.
+  const recent = await db
+    .select({
+      decision: actionLogsTable.decision,
+      action: actionLogsTable.action,
+      reason: actionLogsTable.reason,
+      createdAt: actionLogsTable.createdAt,
+    })
+    .from(actionLogsTable)
+    .orderBy(desc(actionLogsTable.createdAt))
+    .limit(20);
+
+  const body = {
+    totalActions: Number(total),
+    totalBlocked: Number(blocked),
+    workspaces: Number(workspaces),
+    recentEvents: recent.map((r) => ({
+      decision: r.decision,
+      action: r.action,
+      reason: r.reason,
+      createdAt: r.createdAt,
+    })),
+  };
+
+  publicStatsCache = { at: Date.now(), body };
+  res.json(body);
+});
 
 router.get("/stats", requireAuth, async (req, res): Promise<void> => {
   const workspaceId = req.session.workspaceId!;

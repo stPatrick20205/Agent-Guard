@@ -56,6 +56,7 @@ All endpoints under `/api`:
 - `GET /stats` — dashboard statistics
 - `GET /certificates/me` — get workspace certificate (auto-issued after 1st action; deterministic = most-recent)
 - `GET /certificates/public/:uid` — public certificate lookup
+- `GET /stats/public` — **public/unauthenticated** anonymised aggregate stats for the marketing site (totalActions, totalBlocked, workspaces, recentEvents[]). Never returns workspaceId/agentId/appUserId/payloads. 30s in-process cache. Consumed by the landing-page `ThreatTicker` (replaces the previously-hardcoded ticker events).
 - `GET /apps` — list auto-discovered apps (totals/blocked/firstSeen/lastSeen + per-app cert)
 - `GET /apps/:id` — single app detail
 - `GET /logs/stream` — **SSE live feed** (events: `hello`, `log`, `ping` every 25s). Backed by in-process `lib/eventBus.ts` (per-workspace channel). Wired by `firewall.ts:publishLog()` at all 3 log-insertion sites. Frontend hook `hooks/useLogStream.ts` mounts on `/dashboard` and merges new logs into the react-query `/api/stats` cache for true real-time updates (replaces 15s polling reliance).

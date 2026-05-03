@@ -248,6 +248,27 @@ export const UpdateRulesResponse = zod.object({
 });
 
 /**
+ * @summary Public, anonymised aggregate firewall stats for the marketing site
+ */
+export const GetPublicStatsResponse = zod
+  .object({
+    totalActions: zod.number(),
+    totalBlocked: zod.number(),
+    workspaces: zod.number(),
+    recentEvents: zod.array(
+      zod.object({
+        decision: zod.string().describe("allow | block | review"),
+        action: zod.string(),
+        reason: zod.string().nullish(),
+        createdAt: zod.coerce.date(),
+      }),
+    ),
+  })
+  .describe(
+    "Public, anonymised firewall stats aggregated across all workspaces.",
+  );
+
+/**
  * @summary Get dashboard statistics
  */
 export const GetStatsResponse = zod.object({

@@ -48,6 +48,8 @@ export * from "./getLogsRiskLevel";
 export * from "./healthStatus";
 export * from "./logExplanation";
 export * from "./logsResponse";
+export * from "./publicStats";
+export * from "./publicStatsEvent";
 export * from "./rules";
 export * from "./rulesUpdate";
 export * from "./stats";
