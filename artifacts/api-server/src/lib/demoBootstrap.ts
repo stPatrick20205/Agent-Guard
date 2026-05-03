@@ -26,23 +26,25 @@ export async function ensureDemoUser(): Promise<void> {
       .where(eq(usersTable.email, DEMO_EMAIL))
       .limit(1);
 
+    const now = new Date();
     let userId: number;
     if (existing.length > 0) {
       userId = existing[0].id;
       // Reset password every boot so the public demo creds always work.
       // Force isAdmin:false — this account is publicly known, must NOT be admin.
+      // Pre-verify email so the "Please confirm your email" modal does not nag judges.
       await db
         .update(usersTable)
-        .set({ passwordHash, isAdmin: false })
+        .set({ passwordHash, isAdmin: false, emailVerifiedAt: now })
         .where(eq(usersTable.id, userId));
-      logger.info({ userId }, "[demo-bootstrap] Demo user password reset");
+      logger.info({ userId }, "[demo-bootstrap] Demo user password reset (pre-verified)");
     } else {
       const inserted = await db
         .insert(usersTable)
-        .values({ email: DEMO_EMAIL, passwordHash, isAdmin: false })
+        .values({ email: DEMO_EMAIL, passwordHash, isAdmin: false, emailVerifiedAt: now })
         .returning({ id: usersTable.id });
       userId = inserted[0].id;
-      logger.info({ userId }, "[demo-bootstrap] Demo user created");
+      logger.info({ userId }, "[demo-bootstrap] Demo user created (pre-verified)");
     }
 
     const ws = await db
