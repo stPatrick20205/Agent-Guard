@@ -112,3 +112,58 @@ export async function sendDecisionAlert(params: EmailAlertParams): Promise<void>
     logger.error({ err, to }, "[email] Failed to send alert via Gmail SMTP");
   }
 }
+
+type VerificationParams = {
+  to: string;
+  link: string;
+  logger: Logger;
+};
+
+export async function sendVerificationEmail(params: VerificationParams): Promise<void> {
+  const { to, link, logger } = params;
+
+  const gmailUser = process.env["GMAIL_USER"];
+  const gmailAppPassword = process.env["GMAIL_APP_PASSWORD"];
+  const fromAddress = process.env["GMAIL_FROM_NAME"]
+    ? `${process.env["GMAIL_FROM_NAME"]} <${gmailUser}>`
+    : gmailUser
+      ? `AgentGuard <${gmailUser}>`
+      : null;
+
+  const subject = "Confirm your AgentGuard email";
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 520px; margin: 0 auto; padding: 28px; background: #0a0a0a; color: #e5e5e5; border-radius: 12px;">
+      <h2 style="margin: 0 0 12px 0; font-size: 20px; color: #fff;">Confirm your email</h2>
+      <p style="color: #aaa; font-size: 14px; line-height: 1.55; margin: 0 0 20px 0;">
+        Click the button below to verify <strong style="color:#fff">${to}</strong> for your AgentGuard account.
+        Once verified, we can send you alert emails and issue your verification certificate.
+      </p>
+      <div style="margin: 24px 0;">
+        <a href="${link}" style="display: inline-block; padding: 12px 22px; background: #F5821F; color: #0a0a0a; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 14px;">
+          Verify my email →
+        </a>
+      </div>
+      <p style="color: #777; font-size: 12px; margin: 16px 0 0 0;">
+        This link expires in 24 hours. If the button doesn't work, copy this URL into your browser:
+      </p>
+      <p style="color: #888; font-size: 12px; word-break: break-all; font-family: monospace; margin: 6px 0 0 0;">${link}</p>
+      <p style="color: #555; font-size: 12px; margin-top: 24px;">If you didn't sign up for AgentGuard, ignore this email.</p>
+    </div>
+  `;
+
+  const text = `Confirm your AgentGuard email\n\nVerify ${to} by visiting:\n${link}\n\nThis link expires in 24 hours.\n`;
+
+  if (!gmailUser || !gmailAppPassword || !fromAddress) {
+    logger.info({ to, link }, "[email] GMAIL_USER / GMAIL_APP_PASSWORD not set; would-send verification email logged only");
+    return;
+  }
+
+  try {
+    const transporter = getTransporter(gmailUser, gmailAppPassword);
+    const info = await transporter.sendMail({ from: fromAddress, to, subject, html, text });
+    logger.info({ to, messageId: info.messageId }, "[email] Verification email sent via Gmail SMTP");
+  } catch (err) {
+    logger.error({ err, to }, "[email] Failed to send verification email via Gmail SMTP");
+  }
+}

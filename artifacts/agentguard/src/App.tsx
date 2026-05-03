@@ -13,6 +13,7 @@ import ApiKeys from "@/pages/ApiKeys";
 import Sdk from "@/pages/Sdk";
 import Certificates from "@/pages/Certificates";
 import VerifyCertificate from "@/pages/VerifyCertificate";
+import VerifyEmail from "@/pages/VerifyEmail";
 import Settings from "@/pages/Settings";
 import Admin from "@/pages/Admin";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -81,6 +82,7 @@ function Router() {
       <Route path="/signup" component={Signup} />
       <Route path="/sdk" component={PublicSdk} />
       <Route path="/verify/:uid" component={VerifyCertificate} />
+      <Route path="/verify-email/:token" component={VerifyEmail} />
       <Route path="/:rest*">
         <AuthenticatedRoutes />
       </Route>

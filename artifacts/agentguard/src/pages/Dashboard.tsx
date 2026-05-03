@@ -13,6 +13,7 @@ import { AskAgentGuard } from "@/components/dashboard/AskAgentGuard";
 import { CertificateCard } from "@/components/dashboard/CertificateCard";
 import { OnboardingQuickstart } from "@/components/dashboard/OnboardingQuickstart";
 import { LogDetailPanel } from "@/components/LogDetailPanel";
+import { ConfirmEmailModal } from "@/components/dashboard/ConfirmEmailModal";
 
 function DecisionBadge({ decision }: { decision: ActionLog["decision"] }) {
   if (decision === "allow")
@@ -554,6 +555,8 @@ export default function Dashboard() {
         open={selectedLog !== null}
         onClose={() => setSelectedLog(null)}
       />
+
+      <ConfirmEmailModal />
     </div>
   );
 }

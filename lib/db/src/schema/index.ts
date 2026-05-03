@@ -6,3 +6,4 @@ export * from "./action_logs";
 export * from "./certificates";
 export * from "./rate_limit_buckets";
 export * from "./sessions";
+export * from "./email_verification_tokens";

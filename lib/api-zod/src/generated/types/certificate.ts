@@ -12,4 +12,6 @@ export interface Certificate {
   appName: string;
   issuedAt: Date;
   workspaceId: number;
+  /** True when the workspace owner has not yet verified their email — the public badge stays muted until they do. */
+  pendingVerification: boolean;
 }

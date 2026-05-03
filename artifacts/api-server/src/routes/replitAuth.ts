@@ -162,7 +162,8 @@ router.get("/auth/replit/callback", async (req, res) => {
       const workspaceName = email.split("@")[0] ?? "My Workspace";
 
       const created = await db.transaction(async (tx) => {
-        const [u] = await tx.insert(usersTable).values({ email, passwordHash, isAdmin }).returning();
+        // OIDC already asserted email is verified above, so trust it locally too.
+        const [u] = await tx.insert(usersTable).values({ email, passwordHash, isAdmin, emailVerifiedAt: new Date() }).returning();
         const [w] = await tx.insert(workspacesTable).values({
           userId: u.id,
           name: workspaceName,
@@ -209,6 +210,11 @@ router.get("/auth/replit/callback", async (req, res) => {
     if (!workspace) {
       res.status(500).send("Account exists but workspace missing — contact support.");
       return;
+    }
+    // Existing local user signing in via verified OIDC — trust the IdP and
+    // mark the email verified if it wasn't already.
+    if (!user.emailVerifiedAt) {
+      await db.update(usersTable).set({ emailVerifiedAt: new Date() }).where(eq(usersTable.id, user.id));
     }
     req.session.userId = user.id;
     req.session.workspaceId = workspace.id;

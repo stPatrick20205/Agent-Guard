@@ -550,6 +550,50 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /auth/email/resend:
+    post:
+      operationId: resendVerificationEmail
+      tags: [auth]
+      summary: Resend the email verification link
+      responses:
+        "200":
+          description: Email sent (or no-op if already verified)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailVerificationStatus"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too many requests — try again later
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/email/verify:
+    get:
+      operationId: verifyEmail
+      tags: [auth]
+      summary: Verify an email using a one-time token
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailVerificationResult"
+
   /settings:
     get:
       operationId: getSettings
@@ -608,6 +652,27 @@ components:
           type: string
       required: [error]
 
+    EmailVerificationStatus:
+      type: object
+      properties:
+        sent:
+          type: boolean
+        alreadyVerified:
+          type: boolean
+        cooldownSecondsRemaining:
+          type: integer
+      required: [sent, alreadyVerified, cooldownSecondsRemaining]
+
+    EmailVerificationResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [verified, already_verified, expired, invalid]
+        email:
+          type: ["string", "null"]
+      required: [status, email]
+
     AuthCredentials:
       type: object
       properties:
@@ -628,10 +693,14 @@ components:
           type: string
         isAdmin:
           type: boolean
+        emailVerifiedAt:
+          type: ["string", "null"]
+          format: date-time
+          description: When the user verified their email address. Null if not yet verified.
         createdAt:
           type: string
           format: date-time
-      required: [id, email, isAdmin, createdAt]
+      required: [id, email, isAdmin, emailVerifiedAt, createdAt]
 
     Workspace:
       type: object
@@ -856,7 +925,10 @@ components:
           format: date-time
         workspaceId:
           type: integer
-      required: [id, uid, appName, issuedAt, workspaceId]
+        pendingVerification:
+          type: boolean
+          description: True when the workspace owner has not yet verified their email — the public badge stays muted until they do.
+      required: [id, uid, appName, issuedAt, workspaceId, pendingVerification]
 
     WorkspaceSettings:
       type: object

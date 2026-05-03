@@ -131,7 +131,7 @@ router.post("/firewall/execute", async (req, res): Promise<void> => {
 
       if (workspace?.emailAlertsEnabled) {
         const [user] = await db.select().from(usersTable).where(eq(usersTable.id, workspace.userId));
-        if (user?.email) {
+        if (user?.email && user.emailVerifiedAt) {
           void sendDecisionAlert({
             to: user.email,
             workspaceName: workspace.name,
@@ -211,7 +211,7 @@ router.post("/firewall/execute", async (req, res): Promise<void> => {
 
   if ((result.decision === "block" || result.decision === "review") && workspace?.emailAlertsEnabled) {
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, workspace.userId));
-    if (user?.email) {
+    if (user?.email && user.emailVerifiedAt) {
       void sendDecisionAlert({
         to: user.email,
         workspaceName: workspace.name,

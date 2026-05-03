@@ -3,7 +3,7 @@ import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, List, Settings2, Key, Code2, Award,
-  LogOut, Loader2, Menu, X, Crown
+  LogOut, Loader2, Menu, X, Crown, BadgeCheck
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -165,7 +165,18 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Footer */}
       <div className="px-3 py-2.5 space-y-1.5 flex-shrink-0" style={{ borderTop: "1px solid hsl(240 15% 10%)" }}>
         <div className="px-2.5 py-1.5 rounded-lg" style={{ background: "hsl(240 15% 10%)" }}>
-          <p className="text-xs truncate leading-tight" style={{ color: "hsl(215 16% 55%)" }}>{user.user?.email}</p>
+          <p className="text-xs truncate leading-tight flex items-center gap-1" style={{ color: "hsl(215 16% 55%)" }}>
+            <span className="truncate">{user.user?.email}</span>
+            {user.user?.emailVerifiedAt ? (
+              <BadgeCheck
+                className="h-3 w-3 flex-shrink-0"
+                style={{ color: "hsl(142 71% 55%)" }}
+                aria-label="Email verified"
+              >
+                <title>Email verified</title>
+              </BadgeCheck>
+            ) : null}
+          </p>
           <p className="text-[10px] mt-0.5 truncate leading-tight" style={{ color: "hsl(215 16% 35%)" }}>{user.workspace?.name}</p>
         </div>
         <button

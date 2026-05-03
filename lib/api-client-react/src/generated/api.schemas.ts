@@ -13,6 +13,28 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface EmailVerificationStatus {
+  sent: boolean;
+  alreadyVerified: boolean;
+  cooldownSecondsRemaining: number;
+}
+
+export type EmailVerificationResultStatus =
+  (typeof EmailVerificationResultStatus)[keyof typeof EmailVerificationResultStatus];
+
+export const EmailVerificationResultStatus = {
+  verified: "verified",
+  already_verified: "already_verified",
+  expired: "expired",
+  invalid: "invalid",
+} as const;
+
+export interface EmailVerificationResult {
+  status: EmailVerificationResultStatus;
+  /** @nullable */
+  email: string | null;
+}
+
 export interface AuthCredentials {
   email: string;
   /** @minLength 8 */
@@ -23,6 +45,11 @@ export interface User {
   id: number;
   email: string;
   isAdmin: boolean;
+  /**
+   * When the user verified their email address. Null if not yet verified.
+   * @nullable
+   */
+  emailVerifiedAt: string | null;
   createdAt: string;
 }
 
@@ -195,6 +222,8 @@ export interface Certificate {
   appName: string;
   issuedAt: string;
   workspaceId: number;
+  /** True when the workspace owner has not yet verified their email — the public badge stays muted until they do. */
+  pendingVerification: boolean;
 }
 
 export interface WorkspaceSettings {
@@ -352,3 +381,7 @@ export const GetLogsRiskLevel = {
   high: "high",
   critical: "critical",
 } as const;
+
+export type VerifyEmailParams = {
+  token: string;
+};

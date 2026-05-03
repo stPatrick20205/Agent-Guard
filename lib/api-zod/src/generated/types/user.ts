@@ -10,5 +10,10 @@ export interface User {
   id: number;
   email: string;
   isAdmin: boolean;
+  /**
+   * When the user verified their email address. Null if not yet verified.
+   * @nullable
+   */
+  emailVerifiedAt: Date | null;
   createdAt: Date;
 }

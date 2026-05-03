@@ -1,23 +1,25 @@
 import { Router, type IRouter } from "express";
-import { db, certificatesTable } from "@workspace/db";
+import { db, certificatesTable, usersTable, workspacesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import "../lib/sessionTypes";
 
 const router: IRouter = Router();
 
-function formatCertificate(c: typeof certificatesTable.$inferSelect) {
+function formatCertificate(c: typeof certificatesTable.$inferSelect, opts?: { pendingVerification?: boolean }) {
   return {
     id: c.id,
     uid: c.uid,
     appName: c.appName,
     issuedAt: c.issuedAt,
     workspaceId: c.workspaceId,
+    pendingVerification: opts?.pendingVerification ?? false,
   };
 }
 
 router.get("/certificates/me", requireAuth, async (req, res): Promise<void> => {
   const workspaceId = req.session.workspaceId!;
+  const userId = req.session.userId!;
 
   const [cert] = await db
     .select()
@@ -32,7 +34,8 @@ router.get("/certificates/me", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(formatCertificate(cert));
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  res.json(formatCertificate(cert, { pendingVerification: !user?.emailVerifiedAt }));
 });
 
 router.get("/certificates/public/:uid", async (req, res): Promise<void> => {
@@ -49,7 +52,13 @@ router.get("/certificates/public/:uid", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(formatCertificate(cert));
+  const [workspace] = await db.select().from(workspacesTable).where(eq(workspacesTable.id, cert.workspaceId));
+  let pendingVerification = false;
+  if (workspace) {
+    const [owner] = await db.select().from(usersTable).where(eq(usersTable.id, workspace.userId));
+    pendingVerification = !owner?.emailVerifiedAt;
+  }
+  res.json(formatCertificate(cert, { pendingVerification }));
 });
 
 export default router;

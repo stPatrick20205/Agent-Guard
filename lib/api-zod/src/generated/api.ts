@@ -39,6 +39,12 @@ export const LoginResponse = zod.object({
     id: zod.number(),
     email: zod.string(),
     isAdmin: zod.boolean(),
+    emailVerifiedAt: zod.coerce
+      .date()
+      .nullable()
+      .describe(
+        "When the user verified their email address. Null if not yet verified.",
+      ),
     createdAt: zod.coerce.date(),
   }),
   workspace: zod.object({
@@ -69,6 +75,12 @@ export const GetMeResponse = zod.object({
     id: zod.number(),
     email: zod.string(),
     isAdmin: zod.boolean(),
+    emailVerifiedAt: zod.coerce
+      .date()
+      .nullable()
+      .describe(
+        "When the user verified their email address. Null if not yet verified.",
+      ),
     createdAt: zod.coerce.date(),
   }),
   workspace: zod.object({
@@ -405,6 +417,11 @@ export const GetMyCertificateResponse = zod.object({
   appName: zod.string(),
   issuedAt: zod.coerce.date(),
   workspaceId: zod.number(),
+  pendingVerification: zod
+    .boolean()
+    .describe(
+      "True when the workspace owner has not yet verified their email — the public badge stays muted until they do.",
+    ),
 });
 
 /**
@@ -420,6 +437,32 @@ export const GetPublicCertificateResponse = zod.object({
   appName: zod.string(),
   issuedAt: zod.coerce.date(),
   workspaceId: zod.number(),
+  pendingVerification: zod
+    .boolean()
+    .describe(
+      "True when the workspace owner has not yet verified their email — the public badge stays muted until they do.",
+    ),
+});
+
+/**
+ * @summary Resend the email verification link
+ */
+export const ResendVerificationEmailResponse = zod.object({
+  sent: zod.boolean(),
+  alreadyVerified: zod.boolean(),
+  cooldownSecondsRemaining: zod.number(),
+});
+
+/**
+ * @summary Verify an email using a one-time token
+ */
+export const VerifyEmailQueryParams = zod.object({
+  token: zod.coerce.string(),
+});
+
+export const VerifyEmailResponse = zod.object({
+  status: zod.enum(["verified", "already_verified", "expired", "invalid"]),
+  email: zod.string().nullable(),
 });
 
 /**

@@ -7,7 +7,12 @@ import { eq } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { generateApiKey } from "../lib/apiKeys";
 import { mintAuthToken } from "../lib/authToken";
+import { createAndSendVerificationEmail, consumeVerificationToken } from "../lib/emailVerification";
+import { logger } from "../lib/logger";
 import "../lib/sessionTypes";
+
+const RESEND_COOLDOWN_MS = 60 * 1000;
+const lastResendAt = new Map<number, number>();
 
 const router: IRouter = Router();
 
@@ -59,8 +64,13 @@ router.post("/auth/signup", async (req, res): Promise<void> => {
   req.session.userId = user.id;
   req.session.workspaceId = workspace.id;
 
+  // Fire-and-forget verification email — don't block signup if SMTP is slow.
+  void createAndSendVerificationEmail(user.id, user.email, logger).catch((err) => {
+    logger.error({ err, userId: user.id }, "[auth] Failed to send signup verification email");
+  });
+
   res.status(201).json({
-    user: { id: user.id, email: user.email, isAdmin: false, createdAt: user.createdAt },
+    user: { id: user.id, email: user.email, isAdmin: false, emailVerifiedAt: user.emailVerifiedAt, createdAt: user.createdAt },
     workspace: {
       id: workspace.id,
       name: workspace.name,
@@ -104,7 +114,7 @@ router.post("/auth/login", async (req, res): Promise<void> => {
   req.session.workspaceId = workspace.id;
 
   res.json({
-    user: { id: user.id, email: user.email, isAdmin: user.isAdmin, createdAt: user.createdAt },
+    user: { id: user.id, email: user.email, isAdmin: user.isAdmin, emailVerifiedAt: user.emailVerifiedAt, createdAt: user.createdAt },
     workspace: {
       id: workspace.id,
       name: workspace.name,
@@ -134,7 +144,7 @@ router.get("/auth/me", requireAuth, async (req, res): Promise<void> => {
   }
 
   res.json({
-    user: { id: user.id, email: user.email, isAdmin: user.isAdmin, createdAt: user.createdAt },
+    user: { id: user.id, email: user.email, isAdmin: user.isAdmin, emailVerifiedAt: user.emailVerifiedAt, createdAt: user.createdAt },
     workspace: {
       id: workspace.id,
       name: workspace.name,
@@ -144,6 +154,44 @@ router.get("/auth/me", requireAuth, async (req, res): Promise<void> => {
       createdAt: workspace.createdAt,
     },
   });
+});
+
+router.post("/auth/email/resend", requireAuth, async (req, res): Promise<void> => {
+  const userId = req.session.userId!;
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) {
+    res.status(401).json({ error: "Session invalid" });
+    return;
+  }
+
+  if (user.emailVerifiedAt) {
+    res.json({ sent: false, alreadyVerified: true, cooldownSecondsRemaining: 0 });
+    return;
+  }
+
+  const last = lastResendAt.get(userId) ?? 0;
+  const elapsed = Date.now() - last;
+  if (elapsed < RESEND_COOLDOWN_MS) {
+    const remaining = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
+    res.status(429).json({ error: `Please wait ${remaining}s before requesting another email.` });
+    return;
+  }
+  lastResendAt.set(userId, Date.now());
+
+  try {
+    await createAndSendVerificationEmail(user.id, user.email, logger);
+    res.json({ sent: true, alreadyVerified: false, cooldownSecondsRemaining: 60 });
+  } catch (err) {
+    logger.error({ err, userId }, "[auth] resend verification email failed");
+    res.status(500).json({ error: "Failed to send verification email" });
+  }
+});
+
+router.get("/auth/email/verify", async (req, res): Promise<void> => {
+  const tokenRaw = req.query["token"];
+  const token = typeof tokenRaw === "string" ? tokenRaw : "";
+  const outcome = await consumeVerificationToken(token);
+  res.json({ status: outcome.status, email: outcome.email });
 });
 
 export default router;
