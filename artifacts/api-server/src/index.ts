@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { promoteInitialAdmin } from "./lib/adminBootstrap";
+import { ensureDemoUser } from "./lib/demoBootstrap";
 import { startVerificationTokenCleanup } from "./lib/emailVerification";
 
 const rawPort = process.env["PORT"];
@@ -29,6 +30,12 @@ app.listen(port, async (err) => {
     await promoteInitialAdmin();
   } catch (e) {
     logger.error({ err: e }, "Failed to promote initial admin");
+  }
+
+  try {
+    await ensureDemoUser();
+  } catch (e) {
+    logger.error({ err: e }, "Failed to ensure demo user");
   }
 
   startVerificationTokenCleanup(logger);

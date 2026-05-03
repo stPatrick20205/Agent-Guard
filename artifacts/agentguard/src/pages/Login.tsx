@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { Shield, Loader2, AlertCircle, Lock } from "lucide-react";
+import { Shield, Loader2, AlertCircle, Lock, Sparkles } from "lucide-react";
 import { useLogin } from "@workspace/api-client-react";
 import { OAuthButton } from "../components/OAuthButton";
+
+const DEMO_EMAIL = "demo@agentguard.dev";
+const DEMO_PASSWORD = "demopassword123";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -13,11 +16,10 @@ export default function Login() {
 
   const login = useLogin();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitLogin = (creds: { email: string; password: string }) => {
     setError("");
     login.mutate(
-      { data: { email, password } },
+      { data: creds },
       {
         onSuccess: (data) => {
           setLocation(data.user.isAdmin ? "/admin" : "/dashboard");
@@ -28,6 +30,17 @@ export default function Login() {
         },
       }
     );
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitLogin({ email, password });
+  };
+
+  const handleDemoLogin = () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    submitLogin({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
   };
 
   return (
@@ -138,6 +151,25 @@ export default function Login() {
             </div>
 
             <OAuthButton provider="replit" primary />
+
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              disabled={login.isPending}
+              data-testid="button-demo-login"
+              className="w-full h-11 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all hover:bg-white/5 disabled:opacity-60 disabled:cursor-not-allowed"
+              style={{
+                border: "1px solid hsl(28 91% 54% / 0.35)",
+                color: "hsl(28 91% 65%)",
+                background: "hsl(28 91% 54% / 0.06)",
+              }}
+            >
+              <Sparkles className="h-4 w-4" />
+              Try the Demo (no signup)
+            </button>
+            <p className="text-[11px] text-center" style={{ color: "hsl(215 16% 40%)" }}>
+              Logs you in as <span className="font-mono">demo@agentguard.dev</span> with live data
+            </p>
           </form>
         </div>
 

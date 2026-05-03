@@ -1,14 +1,76 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, useInView, useReducedMotion, type Variants } from "framer-motion";
-import { Link } from "wouter";
-import { useGetPublicStats } from "@workspace/api-client-react";
+import { Link, useLocation } from "wouter";
+import { useGetPublicStats, useLogin } from "@workspace/api-client-react";
 import {
   Shield, ArrowRight, Lock, Eye, Zap,
   CheckCircle2, Code2, Terminal,
-  AlertTriangle, Bell, Play,
+  AlertTriangle, Bell,
   ShieldAlert, Activity, Key, Filter, Github,
-  ArrowUp
+  ArrowUp, Loader2, Sparkles
 } from "lucide-react";
+
+const DEMO_EMAIL = "demo@agentguard.dev";
+const DEMO_PASSWORD = "demopassword123";
+
+function DemoLoginButton({ variant = "hero" }: { variant?: "hero" | "nav" }) {
+  const [, setLocation] = useLocation();
+  const login = useLogin();
+
+  const handleClick = () => {
+    login.mutate(
+      { data: { email: DEMO_EMAIL, password: DEMO_PASSWORD } },
+      {
+        onSuccess: (data) => setLocation(data.user.isAdmin ? "/admin" : "/dashboard"),
+        onError: () => setLocation("/login"),
+      }
+    );
+  };
+
+  if (variant === "nav") {
+    return (
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={login.isPending}
+        data-testid="button-demo-login-nav"
+        className="hidden md:inline-flex items-center gap-2 h-9 px-3 rounded-xl text-sm font-semibold transition-all hover:bg-white/5 disabled:opacity-60"
+        style={{ border: "1px solid hsl(28 91% 54% / 0.35)", color: "hsl(28 91% 65%)" }}
+      >
+        {login.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+        Try Demo
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      disabled={login.isPending}
+      data-testid="button-demo-login-hero"
+      className="h-11 px-7 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all hover:bg-white/5 disabled:opacity-60"
+      style={{
+        border: "1px solid hsl(28 91% 54% / 0.45)",
+        color: "hsl(28 91% 70%)",
+        background: "hsl(28 91% 54% / 0.08)",
+        boxShadow: "0 0 22px hsl(28 91% 54% / 0.14)",
+      }}
+    >
+      {login.isPending ? (
+        <>
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Loading demo…
+        </>
+      ) : (
+        <>
+          <Sparkles className="h-3.5 w-3.5" />
+          Try Live Demo (no signup)
+        </>
+      )}
+    </button>
+  );
+}
 
 function FadeIn({ children, delay = 0, className = "", from = "bottom" }: {
   children: React.ReactNode; delay?: number; className?: string; from?: "bottom" | "left" | "right" | "none";
@@ -213,8 +275,11 @@ function ThreatTicker() {
   // Pull last 20 anonymised firewall decisions across the whole platform.
   // Refetch every 30s (matches server cache TTL). Falls back to the curated
   // demo events if there's no live data yet (fresh deploy / network error).
+  // Generated hook supplies its own queryKey internally, but its exported
+  // UseQueryOptions type still demands one. Provide it explicitly to satisfy TS.
   const { data } = useGetPublicStats({
     query: {
+      queryKey: ["/api/stats/public"],
       refetchInterval: 30_000,
       staleTime: 30_000,
       retry: 1,
@@ -575,6 +640,7 @@ export default function Home() {
                 <Github className="h-4 w-4" />
                 GitHub
               </a>
+              <DemoLoginButton variant="nav" />
               <Link href="/login" className="text-sm transition-colors hidden sm:block hover:text-white"
                 style={{ color: "hsl(215 16% 50%)" }}>
                 Log in
@@ -653,13 +719,7 @@ export default function Home() {
                     Start protecting my app in 2 minutes <ArrowRight className="h-4 w-4" />
                   </button>
                 </Link>
-                <a href="#how-it-works">
-                  <button className="h-11 px-7 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all hover:bg-white/5"
-                    style={{ border: "1px solid hsl(257 55% 57% / 0.35)", color: "hsl(257 55% 72%)", boxShadow: "0 0 20px hsl(257 55% 57% / 0.10)" }}>
-                    <Play className="h-3.5 w-3.5" />
-                    View Demo
-                  </button>
-                </a>
+                <DemoLoginButton variant="hero" />
               </motion.div>
 
               <motion.div

@@ -10,6 +10,11 @@ import { eq } from "drizzle-orm";
 export async function promoteInitialAdmin(): Promise<void> {
   const email = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
   if (!email) return;
+  // Hard guardrail: never promote the public demo account, even if misconfigured.
+  if (email === "demo@agentguard.dev") {
+    console.warn("[admin-bootstrap] Refusing to promote public demo account to admin");
+    return;
+  }
   const result = await db
     .update(usersTable)
     .set({ isAdmin: true })

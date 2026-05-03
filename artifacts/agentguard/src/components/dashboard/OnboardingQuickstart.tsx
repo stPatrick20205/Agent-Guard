@@ -95,7 +95,7 @@ export function OnboardingQuickstart() {
   const baseUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/api`
-      : "https://your-deployment.replit.app/api";
+      : "https://agent-guard-gatiscinovskis.replit.app/api";
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text).then(() => {
