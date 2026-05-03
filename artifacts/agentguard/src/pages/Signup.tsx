@@ -149,12 +149,6 @@ export default function Signup() {
               </div>
 
               <OAuthButton provider="replit" primary />
-
-              <div className="grid grid-cols-3 gap-2">
-                <OAuthButton provider="github" />
-                <OAuthButton provider="google" />
-                <OAuthButton provider="apple" />
-              </div>
             </form>
           </div>
 
