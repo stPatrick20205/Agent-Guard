@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { promoteInitialAdmin } from "./lib/adminBootstrap";
+import { startVerificationTokenCleanup } from "./lib/emailVerification";
 
 const rawPort = process.env["PORT"];
 
@@ -29,4 +30,6 @@ app.listen(port, async (err) => {
   } catch (e) {
     logger.error({ err: e }, "Failed to promote initial admin");
   }
+
+  startVerificationTokenCleanup(logger);
 });
