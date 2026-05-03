@@ -76,7 +76,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     <>
       {/* Logo */}
       <div className="px-4 py-5 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(240 15% 10%)" }}>
-        <Link href="/dashboard" className="flex items-center">
+        <Link href="/" className="flex items-center">
           <img
             src="/logos/agentguard-lockup-white.svg"
             alt="AgentGuard"
@@ -196,7 +196,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         >
           <Menu className="h-5 w-5" />
         </button>
-        <Link href="/dashboard" className="flex items-center">
+        <Link href="/" className="flex items-center">
           <img
             src="/logos/agentguard-lockup-white.svg"
             alt="AgentGuard"

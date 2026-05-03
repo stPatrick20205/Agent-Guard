@@ -5,7 +5,8 @@ import {
   Shield, ArrowRight, Lock, Eye, Zap,
   CheckCircle2, Code2, Terminal,
   AlertTriangle, Bell, Play,
-  ShieldAlert, Activity, Key, Filter, Github
+  ShieldAlert, Activity, Key, Filter, Github,
+  ArrowUp
 } from "lucide-react";
 
 function FadeIn({ children, delay = 0, className = "", from = "bottom" }: {
@@ -272,7 +273,6 @@ const SDK_LINES: Array<{ text: string; type: string }> = [
   { text: '    return {"error": result.reason}', type: "str" },
 ];
 
-/* ── Animated SDK code block (lines stream in on first view) ── */
 function AnimatedSdkCode() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
@@ -456,9 +456,39 @@ function LiveProtectionLog() {
   );
 }
 
+function BackToTopButton() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 700);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-2xl backdrop-blur-xl transition-transform hover:scale-105"
+      style={{
+        background: "hsl(240 25% 8% / 0.92)",
+        border: "1px solid hsl(28 91% 54% / 0.35)",
+        color: "white",
+      }}
+    >
+      <ArrowUp className="h-4 w-4" />
+      Back to top
+    </button>
+  );
+}
+
 export default function Home() {
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
+      <BackToTopButton />
 
       {/* ── NAV ── */}
       <div className="fixed top-0 w-full z-50">
@@ -500,13 +530,13 @@ export default function Home() {
         <header className="w-full backdrop-blur-xl"
           style={{ borderBottom: "1px solid hsl(240 15% 10%)", background: "hsl(240 20% 5% / 0.92)" }}>
           <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-            <div className="flex items-center">
+            <Link href="/" className="flex items-center">
               <img
                 src="/logos/agentguard-lockup-white.svg"
                 alt="AgentGuard"
                 className="h-8 w-auto block"
               />
-            </div>
+            </Link>
             <nav className="hidden md:flex items-center gap-8 text-sm" style={{ color: "hsl(215 16% 50%)" }}>
               <a href="#features" className="hover:text-white transition-colors">Features</a>
               <a href="#how-it-works" className="hover:text-white transition-colors">How it works</a>
@@ -538,326 +568,3 @@ export default function Home() {
       </div>
 
       <main className="pt-[92px]">
-
-        {/* ── HERO ── */}
-        <section className="relative min-h-[92vh] flex flex-col justify-center overflow-hidden">
-          <div className="absolute inset-0 bg-grid opacity-25" />
-          <div className="absolute -bottom-32 -left-32 w-[800px] h-[600px] rounded-full blur-[140px] pointer-events-none"
-            style={{ background: "radial-gradient(ellipse, hsl(28 91% 54% / 0.16) 0%, transparent 65%)" }} />
-          <div className="absolute -top-32 -right-32 w-[800px] h-[600px] rounded-full blur-[140px] pointer-events-none"
-            style={{ background: "radial-gradient(ellipse, hsl(257 55% 57% / 0.14) 0%, transparent 65%)" }} />
-          {/* Monitoring scan-line sweep — hidden under reduced-motion */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden motion-safe:block motion-reduce:hidden" aria-hidden="true">
-            <div className="scanline absolute left-0 right-0 h-[2px]"
-              style={{ background: "linear-gradient(90deg, transparent 0%, hsl(257 55% 57% / 0.06) 30%, hsl(28 91% 54% / 0.08) 50%, hsl(257 55% 57% / 0.06) 70%, transparent 100%)" }} />
-          </div>
-          {/* Soft pulsing monitoring glow at center — static under reduced-motion */}
-          <div className="monitoring-glow absolute inset-0 pointer-events-none" aria-hidden="true"
-            style={{ background: "radial-gradient(ellipse 70% 50% at 50% 50%, hsl(257 55% 57% / 0.04) 0%, transparent 100%)" }} />
-
-          <div className="relative max-w-6xl mx-auto px-6 py-12 lg:py-14 grid lg:grid-cols-2 gap-12 items-start w-full">
-            <div>
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-                <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold mb-5"
-                  style={{ background: "hsl(28 91% 54% / 0.10)", border: "1px solid hsl(28 91% 54% / 0.25)", color: "hsl(28 91% 65%)" }}>
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                  Built on Replit · 24-hour Buildathon · Free to take
-                </div>
-              </motion.div>
-
-              <motion.h1
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.05 }}
-                className="font-display text-4xl lg:text-5xl font-bold tracking-tight leading-[1.05] mb-4"
-              >
-                Secure Every<br />AI Action.{" "}
-                <span style={{
-                  background: "linear-gradient(90deg, hsl(28 91% 54%) 0%, hsl(257 55% 67%) 100%)",
-                  WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text"
-                }}>Instantly.</span>
-              </motion.h1>
-
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.10 }}
-                className="text-base leading-relaxed mb-6 max-w-md"
-                style={{ color: "hsl(215 16% 55%)" }}
-              >
-                AgentGuard is a real-time firewall for AI agents. Intercept every action
-                before it can leak your data, break your app's logic, or let attackers
-                hijack your agent pipeline.
-              </motion.p>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.15 }}
-                className="flex flex-wrap gap-3 mb-6"
-              >
-                <Link href="/signup">
-                  <button className="btn-gradient h-11 px-7 rounded-xl text-sm font-semibold flex items-center gap-2">
-                    Start protecting my app in 2 minutes <ArrowRight className="h-4 w-4" />
-                  </button>
-                </Link>
-                <a href="#how-it-works">
-                  <button className="h-11 px-7 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all hover:bg-white/5"
-                    style={{ border: "1px solid hsl(257 55% 57% / 0.35)", color: "hsl(257 55% 72%)", boxShadow: "0 0 20px hsl(257 55% 57% / 0.10)" }}>
-                    <Play className="h-3.5 w-3.5" />
-                    View Demo
-                  </button>
-                </a>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.22 }}
-                className="mb-5"
-              >
-                <LiveProtectionLog />
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.4 }}
-                className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs"
-                style={{ color: "hsl(215 16% 45%)" }}
-              >
-                {[
-                  { t: "Works with Replit", c: "hsl(28 91% 60%)" },
-                  { t: "Works with OpenAI / Claude / Gemini", c: "hsl(257 55% 70%)" },
-                  { t: "No code required", c: "hsl(28 91% 60%)" },
-                ].map(({ t, c }) => (
-                  <span key={t} className="flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0" style={{ color: c }} />
-                    <span>{t}</span>
-                  </span>
-                ))}
-              </motion.div>
-            </div>
-
-            {/* Threat visualiser */}
-            <motion.div
-              initial={{ opacity: 0, x: 40 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.7, delay: 0.2 }}
-            >
-              <div className="space-y-3">
-                <p className="text-xs font-mono font-semibold tracking-[0.2em] uppercase"
-                  style={{ color: "hsl(28 91% 65%)" }}>
-                  Where this idea came from
-                </p>
-                <h2 className="font-display text-2xl lg:text-3xl font-bold tracking-tight leading-[1.1]">
-                  Hear it from Replit's CTO
-                </h2>
-                <p className="text-sm leading-snug" style={{ color: "hsl(215 16% 62%)" }}>
-                  Most AI apps ship without protection. Replit CTO Luis Héctor Chávez
-                  explains the shared‑responsibility gap — exactly the problem AgentGuard fills.
-                </p>
-                <div className="relative rounded-2xl overflow-hidden mt-1" style={{
-                  aspectRatio: "16 / 9",
-                  background: "hsl(240 25% 4%)",
-                  border: "1px solid hsl(240 15% 12%)",
-                  boxShadow: "0 0 60px hsl(257 55% 57% / 0.12), 0 0 120px hsl(28 91% 54% / 0.08)"
-                }}>
-                  <iframe
-                    src="https://www.youtube-nocookie.com/embed/F7SUuyh016A?start=2203&rel=0&modestbranding=1"
-                    title="Replit CTO Luis Héctor Chávez on securing AI apps"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="absolute inset-0 w-full h-full"
-                    style={{ border: 0 }}
-                  />
-                </div>
-              </div>
-            </motion.div>
-          </div>
-
-          <div className="w-full">
-            <ThreatTicker />
-          </div>
-        </section>
-
-        {/* ── PROBLEM STATEMENT ── */}
-        <section className="py-24" style={{ borderTop: "1px solid hsl(240 15% 10%)" }}>
-          <div className="max-w-5xl mx-auto px-6">
-            <FadeIn className="text-center mb-16">
-              <span className="text-xs font-semibold tracking-widest uppercase" style={{ color: "hsl(28 91% 60%)" }}>The Problem</span>
-              <h2 className="font-display text-3xl font-bold mt-3 mb-4">AI agents are powerful.<br />They're also a massive attack surface.</h2>
-              <p className="text-base leading-relaxed max-w-2xl mx-auto" style={{ color: "hsl(215 16% 50%)" }}>
-                Every time your AI agent sends an email, queries a database, or calls an API —
-                it's executing code on behalf of a user. Prompt injections, policy violations, and privilege escalation
-                happen in milliseconds. Most apps have zero runtime protection.
-              </p>
-            </FadeIn>
-            <Stagger className="grid md:grid-cols-3 gap-5" staggerDelay={0.10}>
-              {[
-                { icon: AlertTriangle, title: "Prompt Injections", stat: "1 in 4", desc: "AI apps tested in the wild contain exploitable injection vectors.", color: "hsl(0 84% 65%)" },
-                { icon: Zap, title: "God-Mode Access", stat: "83%", desc: "AI agents default to over-privileged access — most can do far more than they should.", color: "hsl(28 91% 65%)" },
-                { icon: Eye, title: "Zero Visibility", stat: "0 logs", desc: "Most teams have no audit trail of what their AI agents actually did in production.", color: "hsl(257 55% 70%)" },
-              ].map((item) => (
-                <StaggerItem key={item.title}>
-                  <div className="p-6 rounded-2xl text-center"
-                    style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 12%)" }}>
-                    <div className="h-12 w-12 rounded-xl mx-auto mb-4 flex items-center justify-center"
-                      style={{ background: item.color.replace(")", " / 0.10)"), border: `1px solid ${item.color.replace(")", " / 0.20)")}` }}>
-                      <item.icon className="h-5 w-5" style={{ color: item.color }} />
-                    </div>
-                    <div className="font-display text-4xl font-bold mb-2" style={{ color: item.color }}>{item.stat}</div>
-                    <div className="font-semibold text-sm mb-2 text-white">{item.title}</div>
-                    <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 48%)" }}>{item.desc}</p>
-                  </div>
-                </StaggerItem>
-              ))}
-            </Stagger>
-          </div>
-        </section>
-
-        {/* ── 6 FEATURES ── */}
-        <section id="features" style={{ borderTop: "1px solid hsl(240 15% 10%)" }} className="py-24">
-          <div className="max-w-5xl mx-auto px-6">
-            <FadeIn className="text-center mb-14">
-              <span className="text-xs font-semibold tracking-widest uppercase" style={{ color: "hsl(257 55% 70%)" }}>Protection Suite</span>
-              <h2 className="font-display text-3xl font-bold mt-3 mb-3">Six layers of AI security</h2>
-              <p style={{ color: "hsl(215 16% 50%)" }}>Works with Claude, GPT-4, Gemini, Llama — any model, any framework.</p>
-            </FadeIn>
-            <Stagger className="grid md:grid-cols-2 lg:grid-cols-3 gap-4" staggerDelay={0.07}>
-              {FEATURES.map((f) => (
-                <StaggerItem key={f.label}>
-                  <div className="group p-6 rounded-xl h-full cursor-default transition-all duration-200"
-                    style={{ background: "hsl(240 18% 8%)", border: "1px solid hsl(240 15% 12%)" }}
-                    onMouseEnter={e => {
-                      const el = e.currentTarget as HTMLDivElement;
-                      el.style.borderColor = f.color.replace(")", " / 0.30)");
-                      el.style.boxShadow = `0 0 30px ${f.glow}`;
-                      el.style.transform = "translateY(-2px)";
-                    }}
-                    onMouseLeave={e => {
-                      const el = e.currentTarget as HTMLDivElement;
-                      el.style.borderColor = "hsl(240 15% 12%)";
-                      el.style.boxShadow = "none";
-                      el.style.transform = "none";
-                    }}>
-                    <div className="h-10 w-10 rounded-xl mb-4 flex items-center justify-center"
-                      style={{ background: f.glow, border: `1px solid ${f.color.replace(")", " / 0.22)")}` }}>
-                      <f.icon className="h-5 w-5" style={{ color: f.color }} />
-                    </div>
-                    <h3 className="font-display font-semibold text-sm mb-2 text-white">{f.label}</h3>
-                    <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 48%)" }}>{f.desc}</p>
-                  </div>
-                </StaggerItem>
-              ))}
-            </Stagger>
-          </div>
-        </section>
-
-        {/* ── HOW IT WORKS ── */}
-        <section id="how-it-works" style={{ borderTop: "1px solid hsl(240 15% 10%)", background: "hsl(240 25% 4%)" }} className="py-24">
-          <div className="max-w-5xl mx-auto px-6">
-            <FadeIn className="text-center mb-14">
-              <h2 className="font-display text-3xl font-bold mb-3">Up and running in 2 minutes</h2>
-              <p style={{ color: "hsl(215 16% 50%)" }}>One package. Four steps. Real protection.</p>
-            </FadeIn>
-            <Stagger className="grid md:grid-cols-4 gap-6 mb-16" staggerDelay={0.10}>
-              {[
-                { n: "01", title: "Sign up free", desc: "Create your workspace and get an API key instantly.", color: "hsl(28 91% 54%)" },
-                { n: "02", title: "Install SDK", desc: "pip install agentguard — no infra, no config files.", color: "hsl(257 55% 57%)" },
-                { n: "03", title: "Wrap actions", desc: "Route agent actions through guard.check() before running.", color: "hsl(28 91% 54%)" },
-                { n: "04", title: "Monitor live", desc: "Every decision logged, explained, visible in your dashboard.", color: "hsl(257 55% 57%)" },
-              ].map((step) => (
-                <StaggerItem key={step.n}>
-                  <div className="text-center">
-                    <div className="font-display text-5xl font-bold mb-4 font-mono" style={{ color: step.color, opacity: 0.22 }}>{step.n}</div>
-                    <h3 className="font-semibold text-sm mb-2 text-white">{step.title}</h3>
-                    <p className="text-xs leading-relaxed" style={{ color: "hsl(215 16% 45%)" }}>{step.desc}</p>
-                  </div>
-                </StaggerItem>
-              ))}
-            </Stagger>
-
-            {/* SDK code block */}
-            <FadeIn className="max-w-2xl mx-auto">
-              <div className="rounded-2xl overflow-hidden"
-                style={{ border: "1px solid hsl(240 15% 14%)", background: "#080a10", boxShadow: "0 0 60px hsl(240 20% 4% / 0.8)" }}>
-                <div className="flex items-center gap-2 px-5 py-3"
-                  style={{ borderBottom: "1px solid hsl(240 15% 10%)", background: "hsl(240 20% 7%)" }}>
-                  <div className="flex gap-1.5">
-                    <div className="h-3 w-3 rounded-full" style={{ background: "hsl(0 84% 60% / 0.7)" }} />
-                    <div className="h-3 w-3 rounded-full" style={{ background: "hsl(45 93% 47% / 0.7)" }} />
-                    <div className="h-3 w-3 rounded-full" style={{ background: "hsl(142 71% 45% / 0.7)" }} />
-                  </div>
-                  <Code2 className="h-3.5 w-3.5 ml-2" style={{ color: "hsl(215 16% 35%)" }} />
-                  <span className="text-xs font-mono" style={{ color: "hsl(215 16% 35%)" }}>agent.py</span>
-                </div>
-                <AnimatedSdkCode />
-              </div>
-              <div className="mt-4 flex items-center justify-center gap-3 text-xs" style={{ color: "hsl(215 16% 40%)" }}>
-                <Terminal className="h-3.5 w-3.5" />
-                <code className="px-2 py-0.5 rounded font-mono"
-                  style={{ background: "hsl(240 20% 8%)", border: "1px solid hsl(240 15% 14%)" }}>
-                  pip install agentguard
-                </code>
-                <span>·</span>
-                <span>No infrastructure required</span>
-              </div>
-            </FadeIn>
-          </div>
-        </section>
-
-        {/* ── FINAL CTA ── */}
-        <section style={{ borderTop: "1px solid hsl(240 15% 10%)" }} className="py-28">
-          <div className="max-w-2xl mx-auto px-6 text-center">
-            <FadeIn className="space-y-7">
-              <div className="h-14 w-14 rounded-2xl mx-auto flex items-center justify-center glow-orange"
-                style={{ background: "hsl(28 91% 54% / 0.12)", border: "1px solid hsl(28 91% 54% / 0.25)" }}>
-                <Shield className="h-7 w-7 text-primary" />
-              </div>
-              <h2 className="font-display text-4xl font-bold tracking-tight">Ready to protect<br />your AI app?</h2>
-              <p className="text-lg" style={{ color: "hsl(215 16% 50%)" }}>Free to take. Open source. 2-minute setup.</p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <Link href="/signup">
-                  <button className="btn-gradient h-12 px-10 rounded-xl font-semibold flex items-center gap-2">
-                    Get Started <ArrowRight className="h-4 w-4" />
-                  </button>
-                </Link>
-                <a
-                  href="https://github.com/agentguardorg/agentguard"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <button className="h-12 px-7 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all hover:bg-white/5"
-                    style={{ border: "1px solid hsl(240 15% 18%)", color: "hsl(210 20% 80%)" }}>
-                    <Github className="h-4 w-4" />
-                    View on GitHub
-                  </button>
-                </a>
-              </div>
-            </FadeIn>
-          </div>
-        </section>
-      </main>
-
-      {/* ── FOOTER ── */}
-      <footer style={{ borderTop: "1px solid hsl(240 15% 10%)", background: "hsl(240 25% 4%)" }} className="py-8">
-        <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 font-display font-bold">
-            <div className="h-6 w-6 rounded-md flex items-center justify-center"
-              style={{ background: "linear-gradient(135deg, #c45e0a, #F5821F)" }}>
-              <Shield className="h-3.5 w-3.5 text-white" />
-            </div>
-            AgentGuard
-          </div>
-          <div className="flex items-center gap-2 text-xs font-semibold px-4 py-1.5 rounded-full"
-            style={{ border: "1px solid hsl(28 91% 54% / 0.2)", background: "hsl(28 91% 54% / 0.06)", color: "hsl(28 91% 60%)" }}>
-            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            Built in 24h · Replit Buildathon
-          </div>
-          <p className="text-xs" style={{ color: "hsl(215 16% 35%)" }}>Free to take · Open source · Just protection</p>
-        </div>
-      </footer>
-    </div>
-  );
-}
