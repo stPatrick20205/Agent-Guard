@@ -1,0 +1,217 @@
+You are building a working MVP of a security middleware called **AgentGuard**.
+
+Your goal is NOT to create a placeholder. Your goal is to create a **fully functioning runtime security layer** that intercepts, scans, logs, and reacts to app activity in real time.
+
+---
+
+# 🎯 OBJECTIVE
+
+Build AgentGuard as a middleware layer that:
+
+1. Intercepts all incoming requests
+2. Monitors AI inputs/outputs
+3. Scans for risks (prompt injection, unsafe calls)
+4. Classifies risk levels (SAFE, WARNING, CRITICAL)
+5. Logs all activity
+6. Reacts (log, alert, or block)
+7. Displays everything in a simple dashboard
+
+---
+
+# ⚙️ TECH STACK
+
+* Node.js (Express)
+* No external dependencies unless necessary
+* Keep everything simple and visible (console + browser)
+
+---
+
+# 📁 PROJECT STRUCTURE
+
+Create this structure:
+
+/agentguard
+/core
+interceptor.js
+scanner.js
+rules.js
+logger.js
+enforcer.js
+/sdk
+index.js
+/server.js
+/dashboard.html
+
+---
+
+# 🔁 CORE FLOW
+
+Every request must go through:
+
+1. Interceptor → captures request
+2. Scanner → checks for risks
+3. Enforcer → decides action
+4. Logger → stores + prints result
+5. Response returned (or blocked)
+
+---
+
+# 🧠 RULES ENGINE (IMPORTANT)
+
+Implement simple detection rules:
+
+* If input contains:
+  "ignore previous instructions"
+  → CRITICAL (prompt injection)
+
+* If input contains:
+  "send all data" or "export database"
+  → CRITICAL
+
+* If request hits unknown external URL
+  → WARNING
+
+* Otherwise → SAFE
+
+---
+
+# 🚫 ENFORCER LOGIC
+
+Implement 3 modes:
+
+1. PASSIVE → just log
+2. ALERT → log + mark warning
+3. PROTECT → block CRITICAL requests
+
+Default = PROTECT
+
+If CRITICAL:
+
+* Block request
+* Return safe JSON response:
+  { "blocked": true, "reason": "Security risk detected" }
+
+---
+
+# 🧾 LOGGER
+
+Every request must output:
+
+* timestamp
+* route
+* input
+* risk level
+* action taken
+
+Log to:
+
+1. Console
+2. In-memory array (for dashboard)
+
+---
+
+# 🔌 SDK (IMPORTANT)
+
+Create a simple function:
+
+initAgentGuard(app)
+
+This should:
+
+* attach middleware to Express
+* activate interceptor
+* start logging
+
+Usage in server.js:
+
+const { initAgentGuard } = require("./agentguard/sdk")
+initAgentGuard(app)
+
+---
+
+# 🌐 TEST ROUTES
+
+Create:
+
+GET /
+→ returns "AgentGuard Active"
+
+POST /ai
+→ accepts { prompt: "..." }
+
+This route must:
+
+* pass through AgentGuard
+* simulate AI processing
+* return safe or blocked response
+
+---
+
+# 🖥️ DASHBOARD
+
+Create /dashboard route serving dashboard.html
+
+It must show:
+
+* list of logs
+* risk levels
+* blocked events
+
+Simple HTML is enough.
+
+---
+
+# ✅ SUCCESS CRITERIA (VERY IMPORTANT)
+
+The app is ONLY complete if:
+
+1. Sending normal request → passes
+
+2. Sending:
+   "ignore previous instructions"
+   → gets BLOCKED
+
+3. Console shows:
+
+   * scanned
+   * risk detected
+   * action taken
+
+4. Dashboard shows logs in real time (refresh OK)
+
+---
+
+# 🎬 DEMO MODE (ADD THIS)
+
+Add console messages like:
+
+"🔍 Scanning request..."
+"⚠️ Risk detected: CRITICAL"
+"🚫 Request blocked"
+
+This is critical for demo visibility.
+
+---
+
+# ⚡ KEEP IT SIMPLE
+
+* No authentication needed
+* No database needed
+* No overengineering
+
+Working demo > perfect architecture
+
+---
+
+# 🚀 FINAL GOAL
+
+This should behave like a **mini antivirus for apps**:
+
+* It scans
+* It detects
+* It blocks
+* It shows results live
+
+If it doesn’t actively block a malicious prompt → it is NOT complete.
+
+Build until this works.
