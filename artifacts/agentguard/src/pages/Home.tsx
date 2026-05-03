@@ -543,6 +543,73 @@ function LiveProtectionLog() {
   );
 }
 
+/* ── Hero install snippet — the "30-second install" story ── */
+function HeroInstallSnippet() {
+  const [copied, setCopied] = useState(false);
+  const snippet = `import { AgentGuard, wrapOpenAI } from "@agentguardorg/node";
+
+const guard = new AgentGuard({ apiKey: process.env.AGENTGUARD_KEY });
+const openai = wrapOpenAI(guard, new OpenAI());  // ← that's it`;
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(snippet).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    });
+  };
+
+  return (
+    <div className="rounded-xl overflow-hidden"
+      style={{
+        background: "linear-gradient(135deg, hsl(28 91% 54% / 0.05) 0%, hsl(257 55% 57% / 0.05) 100%)",
+        border: "1px solid hsl(28 91% 54% / 0.30)",
+        boxShadow: "0 0 32px hsl(28 91% 54% / 0.10)",
+      }}>
+      <div className="flex items-center justify-between px-3 sm:px-4 py-2"
+        style={{ borderBottom: "1px solid hsl(28 91% 54% / 0.18)", background: "hsl(240 25% 4% / 0.6)" }}>
+        <div className="flex items-center gap-2">
+          <div className="h-5 w-5 rounded flex items-center justify-center"
+            style={{ background: "linear-gradient(135deg, hsl(28 91% 54%), hsl(257 55% 57%))" }}>
+            <Zap className="h-3 w-3 text-white" />
+          </div>
+          <span className="text-[11px] sm:text-xs font-mono font-bold tracking-wider uppercase"
+            style={{ color: "hsl(28 91% 65%)" }}>
+            30-second install · Drop-in for OpenAI
+          </span>
+        </div>
+        <button onClick={handleCopy}
+          className="px-2 py-1 rounded text-[11px] font-semibold flex items-center gap-1.5 transition-all"
+          style={{
+            background: copied ? "hsl(142 71% 45% / 0.18)" : "hsl(240 20% 10%)",
+            color: copied ? "hsl(142 71% 60%)" : "hsl(215 16% 70%)",
+            border: `1px solid ${copied ? "hsl(142 71% 45% / 0.40)" : "hsl(240 15% 16%)"}`,
+          }}>
+          {copied ? <><CheckCircle2 className="h-3 w-3" />Copied</> : <><Code2 className="h-3 w-3" />Copy</>}
+        </button>
+      </div>
+      <pre className="px-3 sm:px-4 py-3 text-[11px] sm:text-xs font-mono leading-relaxed overflow-x-auto"
+        style={{ background: "hsl(240 25% 4%)", color: "hsl(215 20% 78%)" }}>
+        <code>
+          <span style={{ color: "hsl(257 55% 72%)" }}>import</span>
+          <span> {`{ AgentGuard, wrapOpenAI }`} </span>
+          <span style={{ color: "hsl(257 55% 72%)" }}>from</span>
+          <span style={{ color: "hsl(142 71% 58%)" }}> "@agentguardorg/node"</span>
+          <span>;{"\n\n"}</span>
+          <span style={{ color: "hsl(257 55% 72%)" }}>const</span>
+          <span> guard = </span>
+          <span style={{ color: "hsl(257 55% 72%)" }}>new</span>
+          <span> AgentGuard({`{ apiKey: process.env.AGENTGUARD_KEY }`});{"\n"}</span>
+          <span style={{ color: "hsl(257 55% 72%)" }}>const</span>
+          <span> openai = wrapOpenAI(guard, </span>
+          <span style={{ color: "hsl(257 55% 72%)" }}>new</span>
+          <span> OpenAI()); </span>
+          <span style={{ color: "hsl(215 16% 38%)" }}>{"// ← that's it"}</span>
+        </code>
+      </pre>
+    </div>
+  );
+}
+
 function BackToTopButton() {
   const [visible, setVisible] = useState(false);
 
@@ -725,7 +792,16 @@ export default function Home() {
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.22 }}
+                transition={{ duration: 0.6, delay: 0.20 }}
+                className="mb-5"
+              >
+                <HeroInstallSnippet />
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.28 }}
                 className="mb-5"
               >
                 <LiveProtectionLog />

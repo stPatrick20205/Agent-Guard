@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, Copy, X, Rocket, Terminal, KeyRound, RefreshCw } from "lucide-react";
-import { useRegenerateApiKey } from "@workspace/api-client-react";
+import { Check, Copy, X, Rocket, Terminal, KeyRound, RefreshCw, Zap } from "lucide-react";
+import { useRegenerateApiKey, useGetStats } from "@workspace/api-client-react";
 
 const STORAGE_KEY = "ag_onboarding_key";
 const DISMISSED_KEY = "ag_onboarding_dismissed";
+const BASELINE_KEY = "ag_onboarding_baseline_total";
 
-type Lang = "node" | "python" | "curl";
+type Lang = "node" | "openai" | "python" | "curl";
 
 function buildSnippet(lang: Lang, key: string, baseUrl: string) {
   switch (lang) {
@@ -27,6 +28,30 @@ const result = await guard.check({
 
 if (result.decision === "block") {
   throw new Error(result.reason);
+}`;
+    case "openai":
+      return `npm install @agentguardorg/node openai
+
+import OpenAI from "openai";
+import { AgentGuard, wrapOpenAI } from "@agentguardorg/node";
+
+const guard = new AgentGuard({
+  apiKey: "${key}",
+  baseUrl: "${baseUrl}",
+});
+
+// One line — every tool_call the model returns is firewall-checked.
+const openai = wrapOpenAI(guard, new OpenAI());
+
+const r = await openai.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages,
+  tools,
+});
+
+for (const tc of r.choices[0].message.tool_calls ?? []) {
+  if (tc.agentguard.decision === "block") continue;  // skip dangerous calls
+  await runTool(tc);
 }`;
     case "python":
       return `pip install aguard
@@ -58,10 +83,42 @@ if result.decision == "block":
 
 export function OnboardingQuickstart() {
   const [apiKey, setApiKey] = useState<string | null>(null);
-  const [lang, setLang] = useState<Lang>("node");
+  const [lang, setLang] = useState<Lang>("openai");
   const [copied, setCopied] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [firstHit, setFirstHit] = useState(false);
+  const baselineRef = useRef<number | null>(null);
   const regenerate = useRegenerateApiKey();
+
+  // Poll stats every 3s to detect the moment the user's first real request
+  // lands. Compare against a baseline captured on mount so seeded sample
+  // logs don't trigger the celebration.
+  const { data: stats } = useGetStats({
+    query: {
+      queryKey: ["/api/stats"],
+      refetchInterval: firstHit ? false : 3000,
+      staleTime: 0,
+    },
+  });
+
+  useEffect(() => {
+    if (firstHit) return;
+    const total = typeof stats?.total === "number" ? stats.total : null;
+    if (total === null) return;
+    if (baselineRef.current === null) {
+      let stored: number | null = null;
+      try {
+        const raw = sessionStorage.getItem(BASELINE_KEY);
+        if (raw !== null) stored = Number(raw);
+      } catch { /* ignore */ }
+      baselineRef.current = stored ?? total;
+      try { sessionStorage.setItem(BASELINE_KEY, String(baselineRef.current)); } catch {}
+      return;
+    }
+    if (total > baselineRef.current) {
+      setFirstHit(true);
+    }
+  }, [stats?.total, firstHit]);
 
   useEffect(() => {
     // Always clear the one-time cookie on mount, regardless of dismiss state,
@@ -201,16 +258,17 @@ export function OnboardingQuickstart() {
 
           {/* Language tabs */}
           <div>
-            <div className="flex items-center gap-1 mb-2">
-              {(["node", "python", "curl"] as const).map((l) => (
+            <div className="flex items-center gap-1 mb-2 flex-wrap">
+              {(["openai", "node", "python", "curl"] as const).map((l) => (
                 <button key={l} onClick={() => setLang(l)}
-                  className="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
+                  className="px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5"
                   style={{
                     background: lang === l ? "hsl(257 55% 57% / 0.18)" : "transparent",
                     color: lang === l ? "hsl(257 55% 75%)" : "hsl(215 16% 55%)",
                     border: `1px solid ${lang === l ? "hsl(257 55% 57% / 0.35)" : "transparent"}`,
                   }}>
-                  {l === "node" ? "Node.js" : l === "python" ? "Python" : "cURL"}
+                  {l === "openai" && <Zap className="h-3 w-3" />}
+                  {l === "openai" ? "OpenAI (1-line)" : l === "node" ? "Node.js" : l === "python" ? "Python" : "cURL"}
                 </button>
               ))}
             </div>
@@ -239,6 +297,36 @@ export function OnboardingQuickstart() {
               </pre>
             </div>
           </div>
+
+          {/* First-request celebration */}
+          <AnimatePresence>
+            {firstHit && (
+              <motion.div
+                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="rounded-xl px-4 py-3 flex items-center gap-3"
+                style={{
+                  background: "linear-gradient(135deg, hsl(142 71% 45% / 0.15) 0%, hsl(142 71% 45% / 0.05) 100%)",
+                  border: "1px solid hsl(142 71% 45% / 0.45)",
+                  boxShadow: "0 0 24px hsl(142 71% 45% / 0.2)",
+                }}
+              >
+                <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ background: "hsl(142 71% 45% / 0.25)" }}>
+                  <Check className="h-4 w-4" style={{ color: "hsl(142 71% 60%)" }} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-sm" style={{ color: "hsl(142 71% 70%)" }}>
+                    First request received — you're live!
+                  </div>
+                  <div className="text-xs" style={{ color: "hsl(215 16% 60%)" }}>
+                    AgentGuard is now protecting calls from your app. Watch the dashboard light up below.
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Steps */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
