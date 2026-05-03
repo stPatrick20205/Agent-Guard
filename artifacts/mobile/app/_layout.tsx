@@ -19,6 +19,7 @@ import { setBaseUrl } from "@workspace/api-client-react";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth, handleAuthFailure } from "@/lib/auth";
+import { NotificationsProvider } from "@/lib/notifications";
 import colors from "@/constants/colors";
 
 SplashScreen.preventAutoHideAsync();
@@ -112,6 +113,10 @@ function AuthGate() {
         name="log/[id]"
         options={{ title: "Action Log", presentation: "card" }}
       />
+      <Stack.Screen
+        name="notifications"
+        options={{ title: "Notifications", presentation: "card" }}
+      />
     </Stack>
   );
 }
@@ -137,12 +142,14 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-            <GestureHandlerRootView style={{ flex: 1, backgroundColor: navigationTheme.background }}>
-              <KeyboardProvider>
-                <StatusBar style="light" />
-                <AuthGate />
-              </KeyboardProvider>
-            </GestureHandlerRootView>
+            <NotificationsProvider>
+              <GestureHandlerRootView style={{ flex: 1, backgroundColor: navigationTheme.background }}>
+                <KeyboardProvider>
+                  <StatusBar style="light" />
+                  <AuthGate />
+                </KeyboardProvider>
+              </GestureHandlerRootView>
+            </NotificationsProvider>
           </AuthProvider>
         </QueryClientProvider>
       </ErrorBoundary>

@@ -24,6 +24,7 @@ import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/lib/auth";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/Badge";
+import { NotificationBell } from "@/components/NotificationBell";
 import { formatRelative } from "@/lib/format";
 
 export default function DashboardScreen() {
@@ -71,13 +72,16 @@ export default function DashboardScreen() {
         />
       }
     >
-      <View style={{ gap: 4 }}>
-        <Text style={[styles.greeting, { color: colors.mutedForeground }]}>
-          {workspace?.name ?? "Workspace"}
-        </Text>
-        <Text style={[styles.title, { color: colors.foreground }]}>
-          AgentGuard
-        </Text>
+      <View style={styles.headerRow}>
+        <View style={{ gap: 4, flex: 1 }}>
+          <Text style={[styles.greeting, { color: colors.mutedForeground }]}>
+            {workspace?.name ?? "Workspace"}
+          </Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>
+            AgentGuard
+          </Text>
+        </View>
+        <NotificationBell />
       </View>
 
       {stats.isLoading ? (
@@ -275,6 +279,11 @@ function ErrorBanner({
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 12,
+  },
   greeting: {
     fontFamily: "Inter_500Medium",
     fontSize: 12,
