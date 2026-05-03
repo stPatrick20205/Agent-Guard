@@ -74,15 +74,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   const sidebarContent = (
     <>
-      {/* Logo */}
-      <div className="px-4 py-5 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(240 15% 10%)" }}>
-        <Link href="/" className="flex items-center">
+      {/* Logo + Monitoring Status (combined, compact) */}
+      <div className="px-4 py-3 flex items-center justify-between gap-2" style={{ borderBottom: "1px solid hsl(240 15% 10%)" }}>
+        <Link href="/" className="flex items-center min-w-0">
           <img
             src="/logos/agentguard-lockup-white.svg"
             alt="AgentGuard"
-            className="h-8 w-auto block"
+            className="h-7 w-auto block"
           />
         </Link>
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-md flex-shrink-0"
+          style={{ background: "hsl(142 71% 45% / 0.08)", border: "1px solid hsl(142 71% 45% / 0.2)" }}
+          title="Monitoring Active">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-glow"
+            style={{ boxShadow: "0 0 6px hsl(142 71% 45% / 0.8)" }} />
+          <span className="text-[10px] font-semibold hidden xl:inline" style={{ color: "hsl(142 71% 60%)" }}>Live</span>
+        </div>
         <button
           type="button"
           onClick={() => setDrawerOpen(false)}
@@ -93,18 +100,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </button>
       </div>
 
-      {/* Monitoring Status */}
-      <div className="px-4 py-3" style={{ borderBottom: "1px solid hsl(240 15% 10%)" }}>
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg"
-          style={{ background: "hsl(142 71% 45% / 0.08)", border: "1px solid hsl(142 71% 45% / 0.2)" }}>
-          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse-glow flex-shrink-0"
-            style={{ boxShadow: "0 0 6px hsl(142 71% 45% / 0.8)" }} />
-          <span className="text-xs font-semibold" style={{ color: "hsl(142 71% 60%)" }}>Monitoring Active</span>
-        </div>
-      </div>
-
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+      <nav className="flex-1 px-3 py-3 space-y-3 overflow-y-auto">
         {user.user?.isAdmin && (
           <div>
             <p className="px-2 mb-2 text-[10px] font-bold tracking-widest uppercase"
@@ -113,7 +110,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </p>
             <div className="space-y-0.5">
               <Link href="/admin"
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all group relative ${
+                className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all group relative ${
                   location === "/admin" ? "text-white" : "hover:text-white"
                 }`}
                 style={location === "/admin" ? {
@@ -142,7 +139,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 const active = location === href;
                 return (
                   <Link key={href} href={href}
-                    className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all group relative ${
+                    className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all group relative ${
                       active ? "text-white" : "hover:text-white"
                     }`}
                     style={active ? {
@@ -166,15 +163,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* Footer */}
-      <div className="px-4 py-4 space-y-3" style={{ borderTop: "1px solid hsl(240 15% 10%)" }}>
-        <div className="px-3 py-2 rounded-lg" style={{ background: "hsl(240 15% 10%)" }}>
-          <p className="text-xs truncate" style={{ color: "hsl(215 16% 55%)" }}>{user.user?.email}</p>
-          <p className="text-xs mt-0.5 truncate" style={{ color: "hsl(215 16% 35%)" }}>{user.workspace?.name}</p>
+      <div className="px-3 py-2.5 space-y-1.5 flex-shrink-0" style={{ borderTop: "1px solid hsl(240 15% 10%)" }}>
+        <div className="px-2.5 py-1.5 rounded-lg" style={{ background: "hsl(240 15% 10%)" }}>
+          <p className="text-xs truncate leading-tight" style={{ color: "hsl(215 16% 55%)" }}>{user.user?.email}</p>
+          <p className="text-[10px] mt-0.5 truncate leading-tight" style={{ color: "hsl(215 16% 35%)" }}>{user.workspace?.name}</p>
         </div>
         <button
           onClick={handleLogout}
           disabled={logout.isPending}
-          className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm transition-all hover:bg-white/5"
+          className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg text-sm transition-all hover:bg-white/5"
           style={{ color: "hsl(215 16% 48%)" }}>
           <LogOut className="h-4 w-4" />
           {logout.isPending ? "Signing out..." : "Sign out"}
