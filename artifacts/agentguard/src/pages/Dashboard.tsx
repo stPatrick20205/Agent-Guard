@@ -13,6 +13,7 @@ import { ActivityTimeline } from "@/components/dashboard/ActivityTimeline";
 import { AskAgentGuard } from "@/components/dashboard/AskAgentGuard";
 import { CertificateCard } from "@/components/dashboard/CertificateCard";
 import { OnboardingQuickstart } from "@/components/dashboard/OnboardingQuickstart";
+import { AttackSimulation } from "@/components/dashboard/AttackSimulation";
 import { LogDetailPanel } from "@/components/LogDetailPanel";
 import { ConfirmEmailModal } from "@/components/dashboard/ConfirmEmailModal";
 
@@ -445,6 +446,9 @@ export default function Dashboard() {
         <>
           {/* Onboarding quickstart — auto-hides after dismiss */}
           <OnboardingQuickstart />
+
+          {/* Attack Simulation — let visitors fire real threats at the firewall */}
+          <AttackSimulation />
 
           {/* Primary stats — Requests, Allowed, Blocked, Review, Injections */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
