@@ -8,6 +8,7 @@ import { requireAuth } from "../middlewares/requireAuth";
 import { generateApiKey } from "../lib/apiKeys";
 import { mintAuthToken } from "../lib/authToken";
 import { createAndSendVerificationEmail, consumeVerificationToken } from "../lib/emailVerification";
+import { seedSampleWorkspaceData } from "../lib/seedSampleData";
 import { logger } from "../lib/logger";
 import "../lib/sessionTypes";
 
@@ -63,6 +64,11 @@ router.post("/auth/signup", async (req, res): Promise<void> => {
 
   req.session.userId = user.id;
   req.session.workspaceId = workspace.id;
+
+  // Seed the brand-new workspace with sample traffic so the dashboard isn't
+  // empty on first sign-in. Awaited so the dashboard has data the moment
+  // the redirect lands.
+  await seedSampleWorkspaceData(workspace.id);
 
   // Fire-and-forget verification email — don't block signup if SMTP is slow.
   void createAndSendVerificationEmail(user.id, user.email, logger).catch((err) => {

@@ -7,6 +7,7 @@ import { usersTable, workspacesTable, rulesTable, apiKeysTable } from "@workspac
 import { eq } from "drizzle-orm";
 import { generateApiKey } from "../lib/apiKeys";
 import { logger } from "../lib/logger";
+import { seedSampleWorkspaceData } from "../lib/seedSampleData";
 import "../lib/sessionTypes";
 
 const router: IRouter = Router();
@@ -192,6 +193,11 @@ router.get("/auth/replit/callback", async (req, res) => {
 
       req.session.userId = created.u.id;
       req.session.workspaceId = created.w.id;
+
+      // Seed the brand-new workspace with realistic sample traffic so the
+      // dashboard isn't empty on first sign-in.
+      await seedSampleWorkspaceData(created.w.id);
+
       // Pass plaintext key to the dashboard via short-lived cookie
       res.cookie("ag_new_apikey", fullKey, {
         httpOnly: false,

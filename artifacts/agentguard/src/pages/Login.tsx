@@ -168,7 +168,7 @@ export default function Login() {
               Try the Demo (no signup)
             </button>
             <p className="text-[11px] text-center" style={{ color: "hsl(215 16% 40%)" }}>
-              Logs you in as <span className="font-mono">demo@agentguard.dev</span> with live data
+              Instant read-only walkthrough with live sample traffic
             </p>
           </form>
         </div>
