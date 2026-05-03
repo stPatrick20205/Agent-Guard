@@ -130,9 +130,10 @@ export default function ApiKeys() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleCopy(`ag_live_${apiKey.keyPreview}`)}
+                    disabled
+                    title="Full keys are only shown once at creation. Regenerate below to get a copyable key."
                   >
-                    {copied ? <CheckCircle2 className="h-4 w-4 text-green-400" /> : <Copy className="h-4 w-4" />}
+                    <Copy className="h-4 w-4" />
                   </Button>
                 </div>
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -142,6 +143,10 @@ export default function ApiKeys() {
                     {apiKey.active ? "Active" : "Inactive"}
                   </span>
                 </div>
+                <p className="text-xs text-muted-foreground pt-1">
+                  Only a preview is shown — the full key is hashed in our database and can never be displayed again.
+                  If you've lost it, click <strong>Regenerate</strong> below to get a new one you can copy.
+                </p>
               </div>
 
               <div className="pt-2 border-t border-border/50">
